@@ -15,7 +15,7 @@
 
 | No  | Nama Lengkap                 | NIM       | Shift Awal   | Shift Akhir | Jobdesk / Kontribusi                                                               | Link Video Penjelasan                                                 |
 | --- | ---------------------------- | --------- | ------------ | ----------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1   |  						     |  		 |       		|      		  |  																				   |  																	   |
+| 1   | Khoirul Rosyid Gunawan| H1H024036| Shift B | Shift B |  																				   |  																	   |
 | 2   |     						 |  		 |       		|      		  |  																				   |																	   |
 | 3   | Chaedar Ali Amrulloh | H1H024044 | Shift B | Shift B     |  |  |
 
