@@ -20,6 +20,10 @@ func main() {
 	// ── Load konfigurasi dari .env / environment ────────────────
 	cfg := config.Load()
 
+	if len(cfg.JWTSecret) < 32 {
+		log.Fatal("JWT_SECRET wajib diisi minimal 32 karakter")
+	}
+
 	// ── Koneksi database + migrasi ──────────────────────────────
 	db := config.ConnectDB(cfg)
 
@@ -55,6 +59,7 @@ func main() {
 				})
 			}
 
+			log.Printf("error internal: %v", err)
 			return c.Status(code).JSON(fiber.Map{
 				"success": false,
 				"message": message,
