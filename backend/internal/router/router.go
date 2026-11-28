@@ -45,6 +45,17 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	categories.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Update)
 	categories.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Delete)
 
-	// ── Product routes — akan ditambahkan oleh agen 42 ──────────
+	//Product routes yang lagi viral
+	productHandler := handler.NewProductHandler(db)
+
+	products := app.Group("/api/products")
+	// Read — publik
+	products.Get("/", productHandler.GetAll)
+	products.Get("/:id", productHandler.GetByID)
+	// Write — hanya admin (Auth lalu HanyaPeran SEBELUM handler)
+	products.Post("/", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Create)
+	products.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Update)
+	products.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Delete)
+
 	// ── Order routes   — akan ditambahkan oleh agen 44 ──────────
 }

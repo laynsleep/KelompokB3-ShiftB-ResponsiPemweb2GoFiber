@@ -189,6 +189,12 @@ func validationMessage(fe validator.FieldError) string {
 		return fe.Field() + " minimal " + fe.Param() + " karakter"
 	case "max":
 		return fe.Field() + " maksimal " + fe.Param() + " karakter"
+	case "oneof":
+		return fe.Field() + " tidak termasuk pilihan yang diizinkan"
+	case "gt":
+		return fe.Field() + " harus lebih besar dari " + fe.Param()
+	case "gte":
+		return fe.Field() + " harus lebih besar atau sama dengan " + fe.Param()
 	default:
 		return fe.Field() + " tidak valid"
 	}

@@ -25,7 +25,7 @@ func ConnectDB(cfg *Config) *gorm.DB {
 	if err := db.AutoMigrate(
 		&model.User{},
 		&model.Category{},
-		// &model.Product{}  — ditambahkan oleh agen 42
+		&model.Product{}, //agen 42 siap
 		// &model.Order{}    — ditambahkan oleh agen 44
 	); err != nil {
 		log.Fatalf("Gagal migrasi database: %v", err)
