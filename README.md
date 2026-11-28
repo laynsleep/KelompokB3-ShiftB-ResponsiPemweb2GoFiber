@@ -33,13 +33,18 @@
 
 - **Backend:** Go Fiber
 - **Frontend:**
-    -
+    - Prototype 3D: React 19 + Vite 7 + React Three Fiber / drei (arsitektur Atomic Design)
 - **Database:** MySQL
 - **Library / Package:**
     -
 
 ### 2. Fitur Utama & Modul
 
+#### Prototype 3D — SwitchLab (`frontend/`)
+- Model switch prosedural (top/bottom housing, stem, spring, contact pins, LED slot) tanpa aset 3D eksternal.
+- Interaksi: rotate, zoom, klik komponen untuk highlight, exploded view, auto-rotate, ghost keycap, simulasi penekanan switch.
+- Tiga profil: Linear, Tactile, Clicky — masing-masing dengan warna stem dan spesifikasi berbeda.
+- Menjalankan: `cd frontend && npm install && npm run dev` lalu buka `http://localhost:5173`.
 
 
 ### 3. Skema Data Singkat
