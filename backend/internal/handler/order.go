@@ -1,0 +1,97 @@
+package handler
+
+import (
+	"errors"
+	"responsi2/internal/model"
+	"strconv"
+
+	"github.com/go-playground/validator/v10"
+	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
+)
+
+/*
+*	DTO
+ */
+type CreateOrderInput struct {
+	ProductID uint   `json:"product_id" validate:"required"`
+	BuyerName string `json:"buyer_name" validate:"required,min=2,max=255"`
+	Quantity  int    `json:"quantity" validate:"required"`
+}
+
+type UpdateOrderStatusInput struct {
+	Status string `json:"status" validate:"required"`
+}
+
+/*
+*	Handler
+ */
+type OrderHandler struct {
+	DB       *gorm.DB
+	Validate *validator.Validate
+}
+
+func NewOrderHandler(db *gorm.DB) *OrderHandler {
+	return &OrderHandler{
+		DB:       db,
+		Validate: validator.New(),
+	}
+}
+
+func currentUser(c fiber.Ctx) (uint, string, bool) {
+	userId, okID := c.Locals("userID").(uint)
+	role, okRole := c.Locals("userRole").(string)
+
+	if !okID || !okRole || userId == 0 || role == "" {
+		return 0, "", false
+	}
+	return userId, role, true
+}
+
+// GET - /api/orders
+func (h *OrderHandler) GetAll(c fiber.Ctx) error {
+	userID, role, ok := currentUser(c)
+	if !ok {
+		return fail(c, fiber.StatusUnauthorized, "Token tidak valid")
+	}
+
+	q := h.DB.Model(&model.Order{}).Preload("User").Preload("Product")
+
+	if role != "admin" {
+		q = q.Where("user_id = ?", userID)
+	}
+
+	var orders []model.Order
+	if err := q.Order("created_at DESC").Find(&orders).Error; err != nil {
+		return fail(c, fiber.StatusInternalServerError, "Gagal mengambil daftar order")
+	}
+	return success(c, fiber.StatusOK, "Daftar order berhasil diambil", orders)
+}
+
+// GET - /api/orders/:id
+func (h *OrderHandler) GetByID(c fiber.Ctx) error {
+	userID, role, ok := currentUser(c)
+	if !ok {
+		return fail(c, fiber.StatusUnauthorized, "Token tidak valid")
+	}
+
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return fail(c, fiber.StatusBadRequest, "ID order tidak valid")
+	}
+
+	q := h.DB.Model(&model.Order{}).Preload("User").Preload("Product").Where("id = ?", id)
+
+	if role != "admin" {
+		q = q.Where("user_id = ?", userID)
+	}
+
+	var order model.Order
+	if err := q.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fail(c, fiber.StatusNotFound, "Order tidak ditemukan")
+		}
+		return fail(c, fiber.StatusInternalServerError, "Gagal mengambil order")
+	}
+	return success(c, fiber.StatusOK, "Detail order berhasil diambil", order)
+}

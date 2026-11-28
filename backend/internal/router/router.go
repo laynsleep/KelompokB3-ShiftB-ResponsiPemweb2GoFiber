@@ -25,6 +25,8 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	// ── Handlers ────────────────────────────────────────────────
 	authHandler := handler.NewAuthHandler(db, cfg)
 	categoryHandler := handler.NewCategoryHandler(db)
+	productHandler := handler.NewProductHandler(db)
+	orderHandler := handler.NewOrderHandler(db)
 
 	// ── Auth routes (publik) ────────────────────────────────────
 	auth := app.Group("/api/auth")
@@ -45,8 +47,7 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	categories.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Update)
 	categories.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Delete)
 
-	//Product routes yang lagi viral
-	productHandler := handler.NewProductHandler(db)
+	//Product routes yang lagi
 
 	products := app.Group("/api/products")
 	// Read — publik
@@ -57,5 +58,8 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	products.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Update)
 	products.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Delete)
 
-	// ── Order routes   — akan ditambahkan oleh agen 44 ──────────
+	// ── Order routes ────────────────────────────────────────────
+	orders := app.Group("api/orders")
+	orders.Get("/", middleware.Auth(cfg), orderHandler.GetAll)
+	orders.Get("/:id", middleware.Auth(cfg), orderHandler.GetByID)
 }
