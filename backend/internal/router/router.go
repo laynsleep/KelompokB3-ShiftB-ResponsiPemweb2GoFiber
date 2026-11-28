@@ -1,0 +1,50 @@
+package router
+
+import (
+	"responsi2/internal/config"
+	"responsi2/internal/handler"
+	"responsi2/internal/middleware"
+
+	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
+)
+
+// Setup mendaftarkan seluruh route aplikasi.
+func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
+	// ── Health check ────────────────────────────────────────────
+	app.Get("/api/status", func(c fiber.Ctx) error {
+		return c.Status(fiber.StatusOK).JSON(fiber.Map{
+			"success": true,
+			"message": "SwitchLab API is running",
+			"data": fiber.Map{
+				"status": "ok",
+			},
+		})
+	})
+
+	// ── Handlers ────────────────────────────────────────────────
+	authHandler := handler.NewAuthHandler(db, cfg)
+	categoryHandler := handler.NewCategoryHandler(db)
+
+	// ── Auth routes (publik) ────────────────────────────────────
+	auth := app.Group("/api/auth")
+	auth.Post("/register", authHandler.Register)
+	auth.Post("/login", authHandler.Login)
+
+	// ── Auth routes (dilindungi JWT) ────────────────────────────
+	auth.Get("/me", middleware.Auth(cfg), authHandler.Me)
+	auth.Post("/logout", middleware.Auth(cfg), authHandler.Logout)
+
+	// ── Category routes ─────────────────────────────────────────
+	categories := app.Group("/api/categories")
+	// Read — publik
+	categories.Get("/", categoryHandler.GetAll)
+	categories.Get("/:id", categoryHandler.GetByID)
+	// Write — hanya admin (Auth lalu HanyaPeran SEBELUM handler)
+	categories.Post("/", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Create)
+	categories.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Update)
+	categories.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Delete)
+
+	// ── Product routes — akan ditambahkan oleh agen 42 ──────────
+	// ── Order routes   — akan ditambahkan oleh agen 44 ──────────
+}
