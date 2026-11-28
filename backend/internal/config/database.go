@@ -26,7 +26,7 @@ func ConnectDB(cfg *Config) *gorm.DB {
 		&model.User{},
 		&model.Category{},
 		&model.Product{}, //agen 42 siap
-		// &model.Order{}    — ditambahkan oleh agen 44
+		&model.Order{},
 	); err != nil {
 		log.Fatalf("Gagal migrasi database: %v", err)
 	}
