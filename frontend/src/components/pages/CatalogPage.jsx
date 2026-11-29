@@ -6,7 +6,10 @@ import Toggle from '../atoms/Toggle';
 import SwitchTypeCard from '../molecules/SwitchTypeCard';
 import { api } from '../../lib/api';
 import ProductOrderPanel from '../molecules/ProductOrderPanel';
+import Pagination from '../molecules/Pagination';
 import { useProductOrder } from '../../hooks/useProductOrder';
+
+const PAGE_SIZE = 9;
 
 export default function CatalogPage({
   currentRoute,
@@ -20,6 +23,8 @@ export default function CatalogPage({
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const { orderProduct, openOrder, closeOrder } = useProductOrder(user, onNavigate);
 
   useEffect(() => {
@@ -33,15 +38,22 @@ export default function CatalogPage({
           api.products.list({
             category: selectedCategory !== 'all' ? selectedCategory : undefined,
             search: search.trim() || undefined,
+            page,
+            per_page: PAGE_SIZE,
           }),
         ]);
         if (!active) return;
         if (Array.isArray(catRes?.data)) setCategories(catRes.data);
         if (Array.isArray(prodRes?.data)) setProducts(prodRes.data);
+        setPagination({
+          total: Number(prodRes?.meta?.total || 0),
+          totalPages: Number(prodRes?.meta?.total_pages || 0),
+        });
       } catch {
         if (!active) return;
         setCategories([]);
         setProducts([]);
+        setPagination({ total: 0, totalPages: 0 });
         setError('Gagal memuat katalog.');
       } finally {
         if (active) setLoading(false);
@@ -51,7 +63,7 @@ export default function CatalogPage({
     return () => {
       active = false;
     };
-  }, [selectedCategory, search]);
+  }, [selectedCategory, search, page]);
 
   return (
     <AppTemplate
@@ -90,14 +102,14 @@ export default function CatalogPage({
         }}
       >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <Toggle active={selectedCategory === 'all'} onClick={() => setSelectedCategory('all')}>
+          <Toggle active={selectedCategory === 'all'} onClick={() => { setSelectedCategory('all'); setPage(1); }}>
             Semua
           </Toggle>
           {categories.map((cat) => (
             <Toggle
               key={cat.id}
               active={String(selectedCategory) === String(cat.id)}
-              onClick={() => setSelectedCategory(String(cat.id))}
+              onClick={() => { setSelectedCategory(String(cat.id)); setPage(1); }}
             >
               {cat.name}
             </Toggle>
@@ -110,7 +122,7 @@ export default function CatalogPage({
           style={{ maxWidth: 280 }}
           placeholder="Cari nama atau kode switch..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
         />
       </section>
 
@@ -141,6 +153,13 @@ export default function CatalogPage({
           ))}
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={pagination.totalPages}
+        total={pagination.total}
+        onChange={setPage}
+      />
     </AppTemplate>
   );
 }

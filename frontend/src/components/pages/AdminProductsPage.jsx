@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import AppTemplate from '../templates/AppTemplate';
 import Button from '../atoms/Button';
+import Pagination from '../molecules/Pagination';
 import { api, friendlyFieldErrors, generalErrorMessage } from '../../lib/api';
 import { formatRp } from '../../data/switches';
+
+const PAGE_SIZE = 10;
 
 const EMPTY_FORM = {
   id: null,
@@ -46,18 +49,29 @@ export default function AdminProductsPage({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
 
   const loadData = async () => {
     setLoading(true);
     setError('');
     try {
       const [pRes, cRes] = await Promise.all([
-        api.products.list({ search: search.trim() || undefined }),
+        api.products.list({
+          search: search.trim() || undefined,
+          page,
+          per_page: PAGE_SIZE,
+        }),
         api.categories.list(),
       ]);
       if (Array.isArray(pRes?.data)) setProducts(pRes.data);
       if (Array.isArray(cRes?.data)) setCategories(cRes.data);
+      setPagination({
+        total: Number(pRes?.meta?.total || 0),
+        totalPages: Number(pRes?.meta?.total_pages || 0),
+      });
     } catch {
+      setPagination({ total: 0, totalPages: 0 });
       setError('Gagal memuat data produk.');
     } finally {
       setLoading(false);
@@ -66,7 +80,7 @@ export default function AdminProductsPage({
 
   useEffect(() => {
     loadData();
-  }, [search]);
+  }, [search, page]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -93,7 +107,8 @@ export default function AdminProductsPage({
         await api.products.create(payload);
       }
       setForm(EMPTY_FORM);
-      await loadData();
+      if (page !== 1) setPage(1);
+      else await loadData();
     } catch (err) {
       setFieldErrors(friendlyFieldErrors(err, PRODUCT_FIELD_LABELS));
       setError(generalErrorMessage(err, PRODUCT_FIELD_LABELS, 'Gagal menyimpan produk'));
@@ -107,7 +122,8 @@ export default function AdminProductsPage({
     setError('');
     try {
       await api.products.remove(id);
-      await loadData();
+      if (products.length === 1 && page > 1) setPage(page - 1);
+      else await loadData();
     } catch (err) {
       setError(err.message || 'Gagal menghapus produk');
     }
@@ -132,7 +148,7 @@ export default function AdminProductsPage({
               className="input"
               placeholder="Cari nama atau kode switch..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />
           </div>
 
@@ -189,6 +205,13 @@ export default function AdminProductsPage({
               </table>
             </div>
           )}
+
+          <Pagination
+            page={page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            onChange={setPage}
+          />
         </div>
 
         <aside className="panel-column">

@@ -22,7 +22,7 @@ export default function LandingPage({
   useEffect(() => {
     let active = true;
     api.products
-      .list()
+      .list({ per_page: FEATURED_PRODUCT_LIMIT })
       .then((res) => {
         if (active) {
           setProducts(Array.isArray(res?.data) ? res.data.slice(0, FEATURED_PRODUCT_LIMIT) : []);

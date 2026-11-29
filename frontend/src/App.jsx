@@ -3,24 +3,27 @@ import { api } from './lib/api';
 import { clearSession, getUser, setSession } from './lib/auth';
 import { renderRouteComponent, resolveRoute } from './routes';
 
-function readHashRoute() {
-  const h = window.location.hash.replace(/^#/, '');
-  return h || '/';
+function readRouteFromUrl() {
+  const path = window.location.pathname;
+  if (!path || path === '/') return '/';
+  return path.replace(/\/+$/, '');
 }
 
 export default function App() {
-  const [route, setRoute] = useState(readHashRoute);
+  const [route, setRoute] = useState(readRouteFromUrl);
   const [user, setUser] = useState(getUser);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(readHashRoute());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onPopState = () => setRoute(readRouteFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigate = (nextPath) => {
     const target = nextPath.startsWith('/') ? nextPath : `/${nextPath}`;
-    window.location.hash = target;
+    if (target !== window.location.pathname) {
+      window.history.pushState({}, '', target);
+    }
     setRoute(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

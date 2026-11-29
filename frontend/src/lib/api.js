@@ -144,6 +144,8 @@ export const api = {
       const qs = new URLSearchParams();
       if (params.category) qs.set('category', params.category);
       if (params.search) qs.set('search', params.search);
+      if (params.page) qs.set('page', params.page);
+      if (params.per_page) qs.set('per_page', params.per_page);
       const query = qs.toString();
       return request(`/api/products${query ? `?${query}` : ''}`);
     },

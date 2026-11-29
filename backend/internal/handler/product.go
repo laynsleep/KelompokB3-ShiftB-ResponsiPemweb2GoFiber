@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	"responsi2/internal/model"
@@ -69,6 +70,7 @@ func (h *ProductHandler) codeTaken(code string, excludeID uint) bool {
 
 // GetAll — GET /api/products
 // Filter opsional: ?category=<id>&search=<nama/kode>
+// Pagination opsional: ?page=<n>&per_page=<n> (default 1 / 10, maks. 100)
 func (h *ProductHandler) GetAll(c fiber.Ctx) error {
 	query := h.DB.Model(&model.Product{})
 
@@ -80,12 +82,63 @@ func (h *ProductHandler) GetAll(c fiber.Ctx) error {
 		query = query.Where("name LIKE ? OR code LIKE ?", like, like)
 	}
 
+	page := 1
+	if v := strings.TrimSpace(c.Query("page")); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil || parsed < 1 {
+			return validationFail(c, []fiber.Map{{
+				"field": "page", "tag": "gte", "message": "Halaman harus lebih dari 0",
+			}})
+		}
+		if parsed > 100000 {
+			return validationFail(c, []fiber.Map{{
+				"field": "page", "tag": "lte", "message": "Halaman terlalu besar",
+			}})
+		}
+		page = parsed
+	}
+
+	perPage := 10
+	if v := strings.TrimSpace(c.Query("per_page")); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil || parsed < 1 {
+			return validationFail(c, []fiber.Map{{
+				"field": "per_page", "tag": "gte", "message": "Jumlah per halaman harus lebih dari 0",
+			}})
+		}
+		if parsed > 100 {
+			parsed = 100
+		}
+		perPage = parsed
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return fail(c, fiber.StatusInternalServerError, "Gagal menghitung data produk")
+	}
+
 	var products []model.Product
-	if err := query.Preload("Category").Order("id DESC").Find(&products).Error; err != nil {
+	if err := query.Preload("Category").Order("id DESC").
+		Limit(perPage).Offset((page - 1) * perPage).Find(&products).Error; err != nil {
 		return fail(c, fiber.StatusInternalServerError, "Gagal mengambil data produk")
 	}
 
-	return success(c, fiber.StatusOK, "Daftar produk", products)
+	totalPages := 0
+	if total > 0 {
+		totalPages = int((total + int64(perPage) - 1) / int64(perPage))
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"success": true,
+		"message": "Daftar produk",
+		"data":    products,
+		"meta": fiber.Map{
+			"page":        page,
+			"per_page":    perPage,
+			"total":       total,
+			"total_pages": totalPages,
+		},
+	})
 }
 
 // GetByID — GET /api/products/:id (publik)

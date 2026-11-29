@@ -48,7 +48,7 @@ export default function AdminOrdersPage({
     let active = true;
     async function init() {
       try {
-        const res = await api.products.list();
+        const res = await api.products.list({ per_page: 100 });
         if (active) {
           const list = Array.isArray(res?.data) ? res.data : [];
           setProducts(list);

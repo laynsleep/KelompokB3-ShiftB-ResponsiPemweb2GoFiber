@@ -22,7 +22,10 @@ export default function AdminCategoriesPage({
     setLoading(true);
     setError('');
     try {
-      const [cRes, pRes] = await Promise.all([api.categories.list(), api.products.list()]);
+      const [cRes, pRes] = await Promise.all([
+        api.categories.list(),
+        api.products.list({ per_page: 100 }),
+      ]);
       if (Array.isArray(cRes?.data)) setCategories(cRes.data);
       if (Array.isArray(pRes?.data)) setProducts(pRes.data);
     } catch {
@@ -61,9 +64,10 @@ export default function AdminCategoriesPage({
     if (!window.confirm(`Hapus kategori "${catName}"? Tindakan ini tidak dapat dibatalkan.`)) return;
     setError('');
     try {
-      const check = await api.products.list({ category: catId });
-      if (Array.isArray(check?.data) && check.data.length > 0) {
-        setError(`Kategori #${catId} masih dipakai oleh ${check.data.length} produk.`);
+      const check = await api.products.list({ category: catId, per_page: 1 });
+      const used = Number(check?.meta?.total || 0);
+      if (used > 0) {
+        setError(`Kategori #${catId} masih dipakai oleh ${used} produk.`);
         return;
       }
       await api.categories.remove(catId);

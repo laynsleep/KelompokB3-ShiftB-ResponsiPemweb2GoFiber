@@ -29,7 +29,7 @@ export default function SiteHeader({
     <header className="site-header">
       <div className="container site-header-inner">
         <a
-          href="#/"
+          href={isAdmin ? '/admin/products' : '/'}
           className="brand-link"
           onClick={(e) => {
             e.preventDefault();
@@ -45,7 +45,7 @@ export default function SiteHeader({
           {navItems.map((item) => (
             <a
               key={item.path}
-              href={`#${item.path}`}
+              href={item.path}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate(item.path);
