@@ -47,8 +47,7 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	categories.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Update)
 	categories.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), categoryHandler.Delete)
 
-	//Product routes yang lagi
-
+	//Product routes yang lagi vingral
 	products := app.Group("/api/products")
 	// Read — publik
 	products.Get("/", productHandler.GetAll)
@@ -59,7 +58,8 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	products.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Delete)
 
 	// ── Order routes ────────────────────────────────────────────
-	orders := app.Group("api/orders")
+	orders := app.Group("/api/orders")
 	orders.Get("/", middleware.Auth(cfg), orderHandler.GetAll)
 	orders.Get("/:id", middleware.Auth(cfg), orderHandler.GetByID)
+	orders.Post("/", middleware.Auth(cfg), orderHandler.Create)
 }

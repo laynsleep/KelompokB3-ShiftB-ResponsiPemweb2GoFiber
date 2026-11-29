@@ -8,6 +8,12 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+var (
+	errProductNotFound   = errors.New("produk tidak ditemukan")
+	errInsufficientStock = errors.New("stok tidak mencukupi")
 )
 
 /*
@@ -94,4 +100,84 @@ func (h *OrderHandler) GetByID(c fiber.Ctx) error {
 		return fail(c, fiber.StatusInternalServerError, "Gagal mengambil order")
 	}
 	return success(c, fiber.StatusOK, "Detail order berhasil diambil", order)
+}
+
+// POST - /api/orders
+func (h *OrderHandler) Create(c fiber.Ctx) error {
+	userID, _, ok := currentUser(c)
+	if !ok {
+		return fail(c, fiber.StatusUnauthorized, "Token tidak valid")
+	}
+
+	var input CreateOrderInput
+	if err := c.Bind().Body(&input); err != nil {
+		return fail(c, fiber.StatusBadRequest, "Format request tidak valid")
+	}
+	if err := h.Validate.Struct(input); err != nil {
+		return formatValidationErrors(c, err)
+	}
+	if input.Quantity <= 0 {
+		return validationFail(c, []fiber.Map{{
+			"field":   "quantity",
+			"tag":     "gt",
+			"message": "Quantity harus lebih dari 0",
+		}})
+	}
+
+	var result model.Order
+	err := h.DB.Transaction(func(tx *gorm.DB) error {
+		var product model.Product
+
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			First(&product, input.ProductID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errProductNotFound
+			}
+			return err
+		}
+
+		if product.Stock < input.Quantity {
+			return errInsufficientStock
+		}
+
+		order := model.Order{
+			UserID:     userID,
+			ProductID:  input.ProductID,
+			BuyerName:  input.BuyerName,
+			Quantity:   input.Quantity,
+			TotalPrice: product.Price * float64(input.Quantity),
+			Status:     model.OrderStatusPending,
+		}
+		if err := tx.Create(&order).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Model(&model.Product{}).
+			Where("id = ?", input.ProductID).
+			UpdateColumn("stock", gorm.Expr("stock - ?", input.Quantity)).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Preload("User").Preload("Product").
+			First(&result, order.ID).Error; err != nil {
+			return err
+		}
+		return nil
+	})
+
+	if err != nil {
+		switch {
+		case errors.Is(err, errProductNotFound):
+			return fail(c, fiber.StatusNotFound, "Produk tidak ditemukan")
+		case errors.Is(err, errInsufficientStock):
+			return validationFail(c, []fiber.Map{{
+				"field":   "quantity",
+				"tag":     "stock",
+				"message": "Jumlah melebihi stok  yang tersedia",
+			}})
+		default:
+			return fail(c, fiber.StatusInternalServerError, "Gagal membuat order")
+		}
+	}
+	return success(c, fiber.StatusCreated, "Order berhasil dibuat", result)
 }
