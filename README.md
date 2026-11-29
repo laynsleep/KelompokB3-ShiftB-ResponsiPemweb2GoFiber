@@ -31,11 +31,11 @@ aplikasi yang kami buat digunakan untuk mereka yang punya hobi dalam permodifan 
 
 ### 1. Teknologi (Tech Stack)
 
-- **Backend:** Go Fiber
+- **Backend:** Go Fiber v3
 - **Frontend:**
   - Prototype 3D: React 19 + Vite 7 + React Three Fiber / drei (arsitektur Atomic Design)
-- **Database:** MySQL
-- ## **Library / Package:**
+- **Database:** MySQL / MariaDB
+- **Library / Package:** GORM + driver MySQL, `validator/v10`, `golang-jwt/jwt/v5`, `golang.org/x/crypto/bcrypt`, `godotenv`
 
 ### 2. Fitur Utama & Modul
 
@@ -52,12 +52,18 @@ aplikasi yang kami buat digunakan untuk mereka yang punya hobi dalam permodifan 
 
 ### 3. Skema Data Singkat
 
-- `users` (1 : N) `aspirations`
-- `users` (1 : N) `comments`
-- `aspirations` (1 : N) `comments`
-- `users` (M : N) `upvotes`
-- `categories` (M : N) `aspirations`
-- `aspirations` (M : N) `upvotes`
+- `users` — `id`, `name`, `email` (unik), `password` (hash bcrypt), `role` (`admin` / `customer`), `created_at`, `updated_at`
+- `categories` — `id`, `name` (`Linear` / `Tactile` / `Clicky`), `description`, `created_at`, `updated_at`
+- `products` — `id`, `code` (unik), `name`, `type`, `force` (gf), `actuation` & `travel` (mm), `sound`, `price`, `stock`, `description`, `image_url`, `category_id`, `created_at`, `updated_at`
+- `orders` — `id`, `user_id`, `product_id`, `buyer_name`, `quantity`, `total_price`, `status` (`pending` / `paid` / `cancelled`), `created_at`, `updated_at`
+
+Relasi:
+
+- `users` (1 : N) `orders` — `orders.user_id`
+- `categories` (1 : N) `products` — `products.category_id`
+- `products` (1 : N) `orders` — `orders.product_id`
+- `product.type` diturunkan dari `categories.name`, bukan input terpisah
+- `Preload("Category")` pada produk; `Preload("User")` dan `Preload("Product")` pada order
 
 ---
 
@@ -68,17 +74,26 @@ aplikasi yang kami buat digunakan untuk mereka yang punya hobi dalam permodifan 
 git clone https://github.com/laynsleep/KelompokB3-ShiftB-ResponsiPemweb2GoFiber
 cd KelompokB3-ShiftB-ResponsiPemweb2GoFiber
 
-# Install dependensi Go
+# Pastikan MySQL/MariaDB berjalan, lalu buat database switchlab
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS switchlab CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# Salin template environment untuk backend dan frontend
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+
+# Edit backend/.env: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME=switchlab,
+# JWT_SECRET (minimal 32 karakter), CORS_ORIGIN=http://localhost:5173
+# Edit frontend/.env: VITE_API_URL=http://localhost:3000
+
+# Install dependensi backend dan jalankan API
+# AutoMigrate + seeder user & katalog berjalan otomatis saat start
+cd backend
 go mod download
+go run ./cmd/api
 
-# Konfigurasi Environment
-cp .env.example .env
-
-# Konfigurasi database di file .env, lalu migrasi & seed
-php artisan migrate --seed
-
-# Jalankan development server
-go run .
+# Di terminal terpisah, dari root repository, jalankan frontend
+cd frontend
+npm install
 npm run dev
 ```
 
@@ -86,7 +101,7 @@ npm run dev
 
 ## 🔑 Akun Uji (Dummy)
 
-Akun dummy dibuat otomatis oleh seeder saat backend pertama kali dijalankan (`config.SeedUsers(db)` di `backend/cmd/api/main.go`). Masukkan kredensial di bawah ini manual pada halaman login:
+Akun dummy dan katalog awal dibuat otomatis oleh seeder saat backend pertama kali dijalankan (`config.SeedUsers(db)` dan `config.SeedCatalog(db)` di `backend/cmd/api/main.go`). Masukkan kredensial di bawah ini manual pada halaman login:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -96,31 +111,3 @@ Akun dummy dibuat otomatis oleh seeder saat backend pertama kali dijalankan (`co
 Login memanggil `POST /api/auth/login` dan menghasilkan JWT asli dari backend. Tidak ada token statis di frontend.
 
 ---
-
-## 📥 Kontrak Input — Modul Switch/Produk
-
-Field yang dikirim frontend ke `POST /api/products` dan `PATCH /api/products/:id`:
-
-| Field | Tipe | Wajib | Aturan backend | Contoh |
-| --- | --- | --- | --- | --- |
-| `name` | string | ✅ | 2–255 karakter | `Crimson Linear` |
-| `code` | string | ✅ | maks. 50 karakter, unik | `SW-L45` |
-| `force` | number | ✅ | > 0, satuan gram-force (gf) | `45` |
-| `actuation` | number | ✅ | > 0, satuan mm | `2.0` |
-| `travel` | number | ✅ | > 0, satuan mm | `4.0` |
-| `sound` | string | ❌ | teks bebas, maks. 100 karakter | `Sunyi` |
-| `price` | number | ✅ | > 0, satuan Rupiah | `85000` |
-| `stock` | number | ✅ | ≥ 0 | `12` |
-| `description` | string | ❌ | maks. 5000 karakter | `Switch linear halus...` |
-| `image_url` | string | ❌ | maks. 500 karakter | `/images/switch_linear_teal.svg` |
-| `category_id` | number | ✅ | ID kategori yang sudah ada (1 Linear, 2 Tactile, 3 Clicky) | `1` |
-
-**Catatan `type`:** field ini **bukan input lagi**. Backend mengisi `products.type` otomatis dari `categories.name` yang dipilih lewat `category_id`, sehingga tidak mungkin terjadi pasangan `type` dengan kategori yang tidak cocok. Kolom `type` tetap disimpan agar filter `?type=Linear` dan logika prototipe 3D tidak berubah. Nama kategori dibatasi backend hanya `Linear`, `Tactile`, atau `Clicky` (`oneof` di `handler/category.go`), jadi kategori bernama lain akan ditolak 422.
-
-**Catatan `sound`:** field ini **bukan enum** dan bukan kode teknis, melainkan deskripsi karakter suara switch. Backend hanya membatasi panjangnya (maks. 100 karakter) dan memperbolehkan kosong. Nilai yang dipakai seeder:
-
-- Linear → `Sunyi`
-- Tactile → `Thocky`
-- Clicky → `Crisp Click`
-
-Di prototipe 3D, profil memakai deskripsi lebih panjang: `Sunyi / Creamy`, `Thocky Bump`, `Crisp Clickbar`. Boleh memakai salah satu gaya tersebut yang penting konsisten. Jika dikosongkan, katalog menampilkan `Standar`.
