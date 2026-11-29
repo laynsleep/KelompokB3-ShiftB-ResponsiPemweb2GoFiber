@@ -37,7 +37,7 @@ export default function LandingPage({
           </div>
         </div>
         <div className="hero-media">
-          <img src="/images/hero_switch_lab.jpg" alt="SwitchLab 3D" />
+          <img src="/images/hero_switch_lab.svg" alt="SwitchLab 3D" />
         </div>
       </section>
 

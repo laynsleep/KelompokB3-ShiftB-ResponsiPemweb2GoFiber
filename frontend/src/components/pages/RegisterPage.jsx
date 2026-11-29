@@ -117,7 +117,7 @@ export default function RegisterPage({ onNavigate }) {
 
         <div className="auth-visual-panel">
           <div className="auth-visual-media">
-            <img src="/images/switch_tactile_amber.jpg" alt="Switch Tactile 3D" />
+            <img src="/images/switch_tactile_amber.svg" alt="Switch Tactile 3D" />
           </div>
           <div className="auth-visual-footer">
             <span>SIMPAN PRESET 3D · BATCH 10 PCS</span>

@@ -80,7 +80,7 @@ export default function CatalogPage({
           </Button>
         </div>
         <div className="hero-media">
-          <img src="/images/hero_switch_lab.jpg" alt="Custom Switch Lab 3D" />
+          <img src="/images/hero_switch_lab.svg" alt="Custom Switch Lab 3D" />
         </div>
       </section>
 

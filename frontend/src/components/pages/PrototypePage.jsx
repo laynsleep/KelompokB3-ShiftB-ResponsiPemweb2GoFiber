@@ -65,7 +65,7 @@ export default function PrototypePage({
       price: unitPrice,
       quantity,
       specSummary: `${topHousing.name} / ${bottomHousing.name} / ${stemColor.name} / ${led.name} / ${lube.name}`,
-      image_url: '/images/hero_switch_lab.jpg',
+      image_url: '/images/hero_switch_lab.svg',
     });
     onNavigate('/cart');
   };

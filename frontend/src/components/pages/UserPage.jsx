@@ -164,7 +164,7 @@ export default function UserPage({
           <section className="panel-column">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 className="section-title">Buat Order Baru</h2>
-              <Badge>POST /api/orders</Badge>
+              <Badge variant="crimson">POST /api/orders</Badge>
             </div>
             <form onSubmit={handleCreateOrder} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="field">

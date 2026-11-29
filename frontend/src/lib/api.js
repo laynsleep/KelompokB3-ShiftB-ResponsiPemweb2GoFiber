@@ -23,7 +23,9 @@ const GO_FIELD_MAP = {
   ProductID: 'product_id',
   BuyerName: 'buyer_name',
   Quantity: 'quantity',
+  TotalPrice: 'total_price',
   Status: 'status',
+  UserID: 'user_id',
 };
 
 export function mapFieldErrors(errors = []) {
@@ -137,6 +139,7 @@ export const api = {
   orders: {
     list: () => request('/api/orders'),
     get: (id) => request(`/api/orders/${id}`),
+    getById: (id) => request(`/api/orders/${id}`),
     create: (body) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) }),
     updateStatus: (id, status) =>
       request(`/api/orders/${id}`, {

@@ -27,13 +27,10 @@ export default function LoginPage({ onNavigate, onLoginSuccess }) {
     }
   };
 
-  const handleDemoLogin = (role) => {
-    const demoUser =
-      role === 'admin'
-        ? { id: 1, name: 'Admin Lab', email: 'admin@katak.id', role: 'admin' }
-        : { id: 3, name: 'Raka Pratama', email: 'raka.pratama@email.id', role: 'customer' };
-    onLoginSuccess('demo-jwt-token', demoUser);
-    onNavigate(role === 'admin' ? '/admin/products' : '/account');
+  // Isi kredensial akun uji, tetap login lewat backend (bukan token palsu).
+  const fillTestAccount = (role) => {
+    setEmail(role === 'admin' ? 'admin@switchlab.test' : 'customer@switchlab.test');
+    setPassword(role === 'admin' ? 'admin123' : 'customer123');
   };
 
   return (
@@ -87,11 +84,11 @@ export default function LoginPage({ onNavigate, onLoginSuccess }) {
             </form>
 
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <Button variant="outline" size="sm" fullWidth onClick={() => handleDemoLogin('customer')}>
-                Demo Customer
+              <Button variant="outline" size="sm" fullWidth onClick={() => fillTestAccount('customer')}>
+                Isi Akun Customer
               </Button>
-              <Button variant="outline" size="sm" fullWidth onClick={() => handleDemoLogin('admin')}>
-                Demo Admin
+              <Button variant="outline" size="sm" fullWidth onClick={() => fillTestAccount('admin')}>
+                Isi Akun Admin
               </Button>
             </div>
             <p style={{ fontSize: 11, color: 'var(--color-outline)', margin: '6px 0 0' }}>
@@ -121,7 +118,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }) {
 
         <div className="auth-visual-panel">
           <div className="auth-visual-media">
-            <img src="/images/switch_linear_teal.jpg" alt="Switch Linear 3D" />
+            <img src="/images/switch_linear_teal.svg" alt="Switch Linear 3D" />
           </div>
           <div className="auth-visual-footer">
             <span>CUSTOM LAB 3D · SWITCHLAB</span>

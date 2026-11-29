@@ -3,7 +3,7 @@ import Button from '../atoms/Button';
 import { formatRp } from '../../data/switches';
 
 export default function SwitchTypeCard({ product, onAddToCart, onInspect3D }) {
-  const imgSrc = product.image_url || '/images/switch_linear_teal.jpg';
+  const imgSrc = product.image_url || '/images/switch_linear_teal.svg';
   return (
     <article className="switch-type-card">
       <div className="switch-type-card-img">

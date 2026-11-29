@@ -21,8 +21,8 @@ export default function AdminOrdersPage({
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState(FALLBACK_PRODUCTS);
   const [productId, setProductId] = useState(FALLBACK_PRODUCTS[0].id);
+  const [buyerName, setBuyerName] = useState(user?.name || 'Administrator');
   const [quantity, setQuantity] = useState(2);
-  const [buyerName, setBuyerName] = useState(user?.name || '');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -212,7 +212,7 @@ export default function AdminOrdersPage({
         <aside className="panel-column">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 className="section-title">Buat Order</h2>
-            <Badge>snake_case</Badge>
+            <Badge variant="crimson">POST /api/orders</Badge>
           </div>
           <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="field">
