@@ -1,8 +1,9 @@
-export default function Badge({ color, children }) {
-  return (
-    <span className="atom-badge">
-      {color && <span className="atom-badge__dot" style={{ '--dot-color': color }} />}
-      {children}
-    </span>
-  )
+export default function Badge({ children, variant = 'default', className = '' }) {
+  const variantClass =
+    variant === 'crimson'
+      ? 'badge--crimson'
+      : variant === 'black'
+      ? 'badge--black'
+      : '';
+  return <span className={`badge ${variantClass} ${className}`.trim()}>{children}</span>;
 }

@@ -1,155 +1,102 @@
-import Button from '../atoms/Button.jsx'
-import SectionTitle from '../atoms/SectionTitle.jsx'
-import Toggle from '../atoms/Toggle.jsx'
-import PartRow from '../molecules/PartRow.jsx'
-import { PARTS } from '../../data/switches.js'
+import SectionTitle from '../atoms/SectionTitle';
+import Badge from '../atoms/Badge';
+import Button from '../atoms/Button';
+import SpecList from '../molecules/SpecList';
+import { formatRp } from '../../data/switches';
 
 export default function InspectorPanel({
-  selectedPart,
-  onSelectPart,
-  exploded,
-  onExplodedChange,
-  autoRotate,
-  onAutoRotateChange,
-  showKeycap,
-  onShowKeycapChange,
-  pressed,
-  onPressStart,
-  onPressEnd,
-  onReset,
+  stemType,
+  spring,
+  unitPrice,
+  quantity,
+  onChangeQuantity,
+  onAddCustomToCart,
 }) {
-  const detail = PARTS.find((part) => part.id === selectedPart)
+  const specs = [
+    { label: 'Tipe Switch', value: stemType.name },
+    { label: 'Berat Spring', value: spring.weight },
+    { label: 'Pre-Travel', value: stemType.preTravel },
+    { label: 'Total Travel', value: stemType.totalTravel },
+    { label: 'Karakter Suara', value: stemType.sound },
+  ];
+
+  const total = unitPrice * quantity;
 
   return (
-    <section className="panel" id="komponen">
-      <div className="panel__head">
-        <span className="panel__head-label">Inspector</span>
-        <span className="atom-badge">{detail ? detail.code : 'idle'}</span>
+    <aside className="panel-column" aria-label="Spesifikasi dan Estimasi Biaya">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <SectionTitle title="Spesifikasi Profile" />
+        <Badge variant="crimson">{stemType.name}</Badge>
       </div>
 
-      <div className="panel__body">
-        <div>
-          <SectionTitle index="01">Daftar komponen</SectionTitle>
-          <div className="part-list">
-            {PARTS.map((part, index) => (
-              <PartRow
-                key={part.id}
-                part={part}
-                index={index}
-                active={selectedPart === part.id}
-                onSelect={onSelectPart}
-              />
-            ))}
+      <SpecList items={specs} />
+
+      <div
+        style={{
+          paddingTop: 14,
+          borderTop: '1px solid var(--color-outline-variant)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ color: 'var(--color-on-surface-variant)' }}>Harga Satuan</span>
+          <strong className="font-mono tabular-nums">{formatRp(unitPrice)} / pcs</strong>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ color: 'var(--color-on-surface-variant)' }}>Jumlah (pcs)</span>
+          <div className="stepper">
+            <button
+              type="button"
+              aria-label="Kurangi jumlah"
+              onClick={() => onChangeQuantity(Math.max(10, quantity - 10))}
+            >
+              -
+            </button>
+            <input
+              type="number"
+              min={10}
+              max={500}
+              step={10}
+              value={quantity}
+              onChange={(e) => onChangeQuantity(Math.max(10, Number(e.target.value) || 10))}
+            />
+            <button
+              type="button"
+              aria-label="Tambah jumlah"
+              onClick={() => onChangeQuantity(Math.min(500, quantity + 10))}
+            >
+              +
+            </button>
           </div>
         </div>
 
-        <div>
-          <SectionTitle index="02">Detail</SectionTitle>
-          <div className="detail-card">
-            {detail ? (
-              <>
-                <span className="detail-card__code">{detail.code}</span>
-                <h3 className="detail-card__name">{detail.name}</h3>
-                <p className="detail-card__desc">{detail.description}</p>
-              </>
-            ) : (
-              <>
-                <span className="detail-card__code">NO SELECTION</span>
-                <h3 className="detail-card__name">Pilih komponen</h3>
-                <p className="detail-card__desc">
-                  Klik bagian pada model 3D atau pilih dari daftar untuk menyorot komponen.
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <SectionTitle index="03">Kontrol tampilan</SectionTitle>
-          <div className="control-row">
-            <div>
-              <span className="control-row__label">Exploded view</span>
-              <span className="control-row__hint">Pisahkan komponen</span>
-            </div>
-            <Toggle
-              label=""
-              checked={exploded}
-              onChange={onExplodedChange}
-              hint="Pisahkan komponen secara vertikal"
-            />
-          </div>
-          <div className="control-row">
-            <div>
-              <span className="control-row__label">Auto rotate</span>
-              <span className="control-row__hint">Putar model otomatis</span>
-            </div>
-            <Toggle
-              label=""
-              checked={autoRotate}
-              onChange={onAutoRotateChange}
-              hint="Putar kamera secara otomatis"
-            />
-          </div>
-          <div className="control-row">
-            <div>
-              <span className="control-row__label">Tampilkan keycap</span>
-              <span className="control-row__hint">Ghost keycap transparan</span>
-            </div>
-            <Toggle
-              label=""
-              checked={showKeycap}
-              onChange={onShowKeycapChange}
-              hint="Tampilkan keycap transparan di atas stem"
-            />
-          </div>
-        </div>
-
-        <div>
-          <SectionTitle index="04">Simulasi</SectionTitle>
-          <Button
-            variant={pressed ? 'accent' : 'outline'}
-            size="lg"
-            className={`press-button ${pressed ? 'is-pressed' : ''}`}
-            onPointerDown={onPressStart}
-            onPointerUp={onPressEnd}
-            onPointerLeave={onPressEnd}
-            onPointerCancel={onPressEnd}
-            onKeyDown={(event) => {
-              if (event.key === ' ' || event.key === 'Enter') onPressStart()
-            }}
-            onKeyUp={(event) => {
-              if (event.key === ' ' || event.key === 'Enter') onPressEnd()
-            }}
+        <div
+          style={{
+            padding: 14,
+            borderRadius: 'var(--radius-md)',
+            backgroundColor: 'var(--color-surface-low)',
+            border: '1px solid var(--color-outline-variant)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+          }}
+        >
+          <span style={{ fontWeight: 600 }}>Estimasi Total</span>
+          <strong
+            className="font-mono tabular-nums"
+            style={{ fontSize: 20, color: 'var(--color-primary)' }}
           >
-            {pressed ? '▼ Switch ditekan' : '▲ Tekan switch'}
-          </Button>
-          <div style={{ height: 8 }} />
-          <Button variant="ghost" size="sm" onClick={onReset}>
-            ⟲ Reset tampilan
-          </Button>
+            {formatRp(total)}
+          </strong>
         </div>
 
-        <div>
-          <SectionTitle index="05">Shortcut</SectionTitle>
-          <div className="legend">
-            <div className="legend__item">
-              <span className="legend__key">DRAG</span>
-              Memutar model
-            </div>
-            <div className="legend__item">
-              <span className="legend__key">SCROLL</span>
-              Mendekati / menjauhi
-            </div>
-            <div className="legend__item">
-              <span className="legend__key">CLICK</span>
-              Memilih komponen
-            </div>
-          </div>
-          <p className="panel__note" style={{ marginTop: 10 }}>
-            Prototype ini sepenuhnya prosedural — tidak memakai file model 3D eksternal.
-          </p>
-        </div>
+        <Button variant="primary" fullWidth onClick={onAddCustomToCart}>
+          Tambah Konfigurasi ke Keranjang
+        </Button>
       </div>
-    </section>
-  )
+    </aside>
+  );
 }

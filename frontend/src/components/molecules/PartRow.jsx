@@ -1,17 +1,16 @@
-export default function PartRow({ part, index, active, onSelect }) {
+export default function PartRow({ name, meta, color, selected, onClick }) {
   return (
     <button
       type="button"
-      className={`part-row ${active ? 'is-active' : ''}`}
-      onClick={() => onSelect(active ? null : part.id)}
-      aria-pressed={active}
+      onClick={onClick}
+      className={`part-row ${selected ? 'is-selected' : ''}`}
+      aria-pressed={selected}
     >
-      <span className="part-row__index">{String(index + 1).padStart(2, '0')}</span>
-      <span className="part-row__body">
-        <span className="part-row__name">{part.name}</span>
-        <span className="part-row__code">{part.code}</span>
+      <span className="part-row-head">
+        {color && <span className="part-swatch" style={{ backgroundColor: color }} />}
+        <span>{name}</span>
       </span>
-      <span className="part-row__indicator" />
+      {meta && <span className="part-meta tabular-nums">{meta}</span>}
     </button>
-  )
+  );
 }

@@ -1,17 +1,13 @@
-export default function Toggle({ label, hint, checked, onChange }) {
+export default function Toggle({ active, onClick, children, ...props }) {
   return (
     <button
       type="button"
-      className={`atom-toggle ${checked ? 'is-on' : ''}`}
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      title={hint}
+      aria-pressed={active}
+      onClick={onClick}
+      className={`toggle-btn ${active ? 'is-active' : ''}`}
+      {...props}
     >
-      <span className="atom-toggle__track">
-        <span className="atom-toggle__thumb" />
-      </span>
-      <span className="atom-toggle__label">{label}</span>
+      {children}
     </button>
-  )
+  );
 }

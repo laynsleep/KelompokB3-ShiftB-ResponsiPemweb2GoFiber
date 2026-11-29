@@ -1,8 +1,8 @@
-export default function SectionTitle({ index, children }) {
+export default function SectionTitle({ title, subtitle, as: Tag = 'h2' }) {
   return (
-    <div className="section-title">
-      <span className="section-title__index">{index}</span>
-      <h3 className="section-title__name">{children}</h3>
+    <div>
+      <Tag className="section-title">{title}</Tag>
+      {subtitle && <p className="section-subtitle">{subtitle}</p>}
     </div>
-  )
+  );
 }

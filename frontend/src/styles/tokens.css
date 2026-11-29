@@ -1,34 +1,56 @@
-/* Design tokens — ATOM level */
 :root {
-  color-scheme: dark;
+  /* Strict 3-Color Palette: Black (#000000), Deep Crimson (#830000), Warm Bone White (#FAF7F2 / #F5F0E6) */
+  --color-primary: #830000;
+  --color-on-primary: #FAF7F2;
+  --color-primary-container: #000000;
+  --color-on-primary-container: #FAF7F2;
 
-  --bg: #06080e;
-  --bg-soft: #0a0e17;
-  --surface: rgba(15, 20, 31, 0.82);
-  --surface-solid: #0f141f;
-  --surface-raised: #151c2a;
-  --surface-hover: #1a2232;
+  --color-surface: #F5F0E6;
+  --color-surface-lowest: #FAF7F2;
+  --color-surface-low: #EFE9DD;
+  --color-surface-mid: #E8E1D3;
+  --color-surface-variant: #F2E4E1;
 
-  --line: rgba(126, 152, 190, 0.16);
-  --line-strong: rgba(126, 152, 190, 0.34);
+  --color-on-surface: #000000;
+  --color-on-surface-variant: #26211E;
+  --color-outline: #5C5349;
+  --color-outline-variant: #D6CEC0;
 
-  --text: #e9eef8;
-  --muted: #8b98ad;
-  --dim: #5c687c;
+  /* Typography */
+  --font-display: 'Syne', sans-serif;
+  --font-headline: 'Syne', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
 
-  --cyan: #5eead4;
-  --violet: #a78bfa;
-  --danger: #fb7185;
-  --accent: var(--cyan);
+  /* Type scale */
+  --text-display-lg: 52px;
+  --text-display-md: 40px;
+  --text-headline-lg: 32px;
+  --text-headline-md: 24px;
+  --text-headline-sm: 20px;
+  --text-title-md: 16px;
+  --text-body-lg: 16px;
+  --text-body-md: 14px;
+  --text-label-lg: 14px;
+  --text-label-md: 12px;
+  --text-label-sm: 11px;
+  --text-mono-md: 14px;
 
-  --radius-xs: 6px;
-  --radius-sm: 9px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  /* Spacing & Radii */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-section: 64px;
 
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-full: 9999px;
 
-  --shadow-card: 0 18px 50px rgba(0, 0, 0, 0.38);
-  --shadow-glow: 0 0 32px rgba(94, 234, 212, 0.16);
+  /* Motion */
+  --ease-state: 120ms ease-out;
+  --ease-panel: 260ms cubic-bezier(0.2, 0, 0, 1);
 }

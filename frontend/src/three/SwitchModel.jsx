@@ -1,362 +1,247 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { Html, RoundedBox } from '@react-three/drei'
-import * as THREE from 'three'
-
-/* Membuat path persegi dengan sudut membulat — dipakai untuk housing & lubang stem. */
-function roundedPath(Target, width, height, radius) {
-  const path = new Target()
-  const x = -width / 2
-  const y = -height / 2
-
-  path.moveTo(x + radius, y)
-  path.lineTo(x + width - radius, y)
-  path.quadraticCurveTo(x + width, y, x + width, y + radius)
-  path.lineTo(x + width, y + height - radius)
-  path.quadraticCurveTo(x + width, y + height, x + width - radius, y + height)
-  path.lineTo(x + radius, y + height)
-  path.quadraticCurveTo(x, y + height, x, y + height - radius)
-  path.lineTo(x, y + radius)
-  path.quadraticCurveTo(x, y, x + radius, y)
-  path.closePath()
-
-  return path
-}
-
-function Surface({ color, selected, glow = '#ffffff', ...props }) {
-  return (
-    <meshStandardMaterial
-      color={color}
-      metalness={0.34}
-      roughness={0.42}
-      emissive={selected ? glow : '#000000'}
-      emissiveIntensity={selected ? 0.55 : 0}
-      {...props}
-    />
-  )
-}
-
-function Part({ id, onSelect, children, ...props }) {
-  return (
-    <group
-      {...props}
-      onClick={(event) => {
-        event.stopPropagation()
-        onSelect(id)
-      }}
-      onPointerOver={(event) => {
-        event.stopPropagation()
-        document.body.style.cursor = 'pointer'
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = 'auto'
-      }}
-    >
-      {children}
-    </group>
-  )
-}
-
-const EXPLODED_LABELS = [
-  { id: 'top', y: 1.62, text: 'TOP HOUSING' },
-  { id: 'stem', y: 1.24, text: 'STEM' },
-  { id: 'spring', y: 0.58, text: 'SPRING' },
-  { id: 'base', y: -0.14, text: 'BOTTOM HOUSING' },
-  { id: 'pins', y: -0.54, text: 'CONTACT PINS' },
-]
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import * as THREE from 'three';
 
 export default function SwitchModel({
-  accent,
-  pressed,
+  topHousing,
+  bottomHousing,
+  stemColor,
+  spring,
+  led,
   exploded,
+  isPressing,
+  autoRotate,
+  showKeycap,
   selectedPart,
   onSelectPart,
-  onPress,
-  showKeycap,
 }) {
-  const topRef = useRef(null)
-  const stemRef = useRef(null)
-  const springRef = useRef(null)
-  const baseRef = useRef(null)
-  const pinsRef = useRef(null)
-  const keycapRef = useRef(null)
-  const press = useRef(0)
-  const explode = useRef(0)
+  const rootRef = useRef();
+  const topRef = useRef();
+  const stemRef = useRef();
+  const springRef = useRef();
+  const leafRef = useRef();
+  const bottomRef = useRef();
+  const ledRef = useRef();
+  const keycapRef = useRef();
+  const pressProgress = useRef(0);
 
-  const topGeometry = useMemo(() => {
-    const shape = roundedPath(THREE.Shape, 1.72, 1.72, 0.13)
-    shape.holes.push(roundedPath(THREE.Path, 0.68, 0.68, 0.07))
-
-    return new THREE.ExtrudeGeometry(shape, {
-      depth: 0.3,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.025,
-      bevelSegments: 2,
-      curveSegments: 6,
-    })
-  }, [])
-
-  const stemGeometry = useMemo(() => {
-    const points = [
-      [-0.085, -0.44],
-      [0.085, -0.44],
-      [0.085, -0.085],
-      [0.44, -0.085],
-      [0.44, 0.085],
-      [0.085, 0.085],
-      [0.085, 0.44],
-      [-0.085, 0.44],
-      [-0.085, 0.085],
-      [-0.44, 0.085],
-      [-0.44, -0.085],
-      [-0.085, -0.085],
-    ]
-    const shape = new THREE.Shape()
-    shape.moveTo(points[0][0], points[0][1])
-    points.slice(1).forEach(([x, y]) => shape.lineTo(x, y))
-    shape.closePath()
-
-    return new THREE.ExtrudeGeometry(shape, {
-      depth: 0.34,
-      bevelEnabled: true,
-      bevelThickness: 0.018,
-      bevelSize: 0.018,
-      bevelSegments: 2,
-    })
-  }, [])
-
-  const springGeometry = useMemo(() => {
-    const points = []
-    const turns = 6
-    for (let i = 0; i <= 180; i += 1) {
-      const t = i / 180
-      const angle = t * Math.PI * 2 * turns
-      points.push(
-        new THREE.Vector3(Math.cos(angle) * 0.2, t * 0.42, Math.sin(angle) * 0.2),
-      )
+  const springGeo = useMemo(() => {
+    const pts = [];
+    const turns = 7;
+    const count = 110;
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      const angle = t * turns * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(angle) * 0.28, (t - 0.5) * 1.15, Math.sin(angle) * 0.28));
     }
-    const curve = new THREE.CatmullRomCurve3(points)
-    return new THREE.TubeGeometry(curve, 220, 0.024, 7, false)
-  }, [])
+    const curve = new THREE.CatmullRomCurve3(pts);
+    return new THREE.TubeGeometry(curve, 100, 0.036, 8, false);
+  }, []);
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05)
-    press.current = THREE.MathUtils.damp(press.current, pressed ? 1 : 0, 14, dt)
-    explode.current = THREE.MathUtils.damp(explode.current, exploded ? 1 : 0, 6, dt)
-
-    const p = press.current
-    const e = explode.current
-
-    if (topRef.current) topRef.current.position.y = 0.64 + e * 0.62
-    if (stemRef.current) stemRef.current.position.y = 0.6 - p * 0.2 + e * 0.3
-    if (springRef.current) {
-      springRef.current.position.y = 0.11 + e * 0.02
-      springRef.current.scale.y = 1 - p * 0.42
+    const dt = Math.min(delta, 0.05);
+    if (rootRef.current && autoRotate) {
+      rootRef.current.rotation.y += dt * 0.55;
     }
-    if (baseRef.current) baseRef.current.position.y = -e * 0.2
-    if (pinsRef.current) pinsRef.current.position.y = -e * 0.46
-    if (keycapRef.current) keycapRef.current.position.y = 1.32 - p * 0.2 + e * 1.05
-  })
 
-  const selected = (id) => selectedPart === id
+    const targetPress = isPressing ? 1 : 0;
+    pressProgress.current = THREE.MathUtils.lerp(
+      pressProgress.current,
+      targetPress,
+      isPressing ? 0.42 : 0.24
+    );
 
-  const handleSelect = (id) => {
-    onSelectPart(selectedPart === id ? null : id)
-    if (id === 'stem' || id === 'top') onPress()
-  }
+    const ex = exploded ? 1 : 0;
+    const press = pressProgress.current;
+
+    if (keycapRef.current) {
+      const targetKeycapY = 2.05 + ex * 2.5 - press * 0.45;
+      keycapRef.current.position.y = THREE.MathUtils.lerp(keycapRef.current.position.y, targetKeycapY, 0.2);
+    }
+    if (topRef.current) {
+      topRef.current.position.y = THREE.MathUtils.lerp(topRef.current.position.y, ex * 1.9, 0.14);
+    }
+    if (stemRef.current) {
+      const targetStemY = ex * 0.95 - press * 0.45;
+      stemRef.current.position.y = THREE.MathUtils.lerp(stemRef.current.position.y, targetStemY, 0.28);
+    }
+    if (springRef.current) {
+      const targetSpringY = 0.25 + ex * 0.15 - press * 0.22;
+      const targetSpringScaleY = 1 - press * 0.42;
+      springRef.current.position.y = THREE.MathUtils.lerp(springRef.current.position.y, targetSpringY, 0.28);
+      springRef.current.scale.y = THREE.MathUtils.lerp(springRef.current.scale.y, targetSpringScaleY, 0.28);
+    }
+    if (leafRef.current) {
+      leafRef.current.position.y = THREE.MathUtils.lerp(leafRef.current.position.y, ex * -0.18, 0.14);
+    }
+    if (ledRef.current) {
+      ledRef.current.position.y = THREE.MathUtils.lerp(ledRef.current.position.y, 0.42 + ex * -0.45, 0.14);
+    }
+    if (bottomRef.current) {
+      bottomRef.current.position.y = THREE.MathUtils.lerp(bottomRef.current.position.y, ex * -1.15, 0.14);
+    }
+  });
+
+  const handleClick = (partKey) => (e) => {
+    e.stopPropagation();
+    if (onSelectPart) onSelectPart(partKey);
+  };
+
+  const emissiveFor = (partKey) => (selectedPart === partKey ? '#830000' : '#000000');
+  const emissiveIntensityFor = (partKey) => (selectedPart === partKey ? 0.35 : 0);
 
   return (
-    <group>
-      {/* BOTTOM HOUSING */}
-      <group ref={baseRef}>
-        <Part id="base" onSelect={handleSelect}>
-          <RoundedBox
-            args={[1.76, 0.5, 1.76]}
-            radius={0.09}
-            smoothness={4}
-            position={[0, 0.25, 0]}
-            castShadow
-            receiveShadow
-          >
-            <Surface
-              color="#161b26"
-              selected={selected('base')}
-              glow="#93c5fd"
-              metalness={0.42}
-              roughness={0.5}
-            />
-          </RoundedBox>
-          <mesh position={[0, 0.03, 0]} receiveShadow>
-            <boxGeometry args={[1.5, 0.055, 1.5]} />
-            <meshStandardMaterial color="#090c13" roughness={0.75} />
-          </mesh>
-          {[-0.66, 0.66].map((x) => (
-            <mesh key={x} position={[x, 0.31, 0]} castShadow>
-              <boxGeometry args={[0.12, 0.34, 1.22]} />
-              <meshStandardMaterial color="#222b3a" metalness={0.3} roughness={0.5} />
-            </mesh>
-          ))}
-        </Part>
-      </group>
-
-      {/* SPRING */}
-      <group ref={springRef}>
-        <Part id="spring" onSelect={handleSelect}>
-          <mesh geometry={springGeometry} castShadow>
-            <Surface
-              color="#cbd5e1"
-              selected={selected('spring')}
-              glow="#ffffff"
-              metalness={0.88}
-              roughness={0.22}
-            />
-          </mesh>
-        </Part>
-      </group>
-
-      {/* CONTACT PINS */}
-      <group ref={pinsRef}>
-        <Part id="pins" onSelect={handleSelect}>
-          {[-0.38, 0.38].map((x) => (
-            <mesh key={x} position={[x, -0.11, 0.16]} castShadow>
-              <cylinderGeometry args={[0.045, 0.045, 0.3, 12]} />
-              <Surface
-                color="#d4a85b"
-                selected={selected('pins')}
-                glow="#ffffff"
-                metalness={0.9}
-                roughness={0.24}
-              />
-            </mesh>
-          ))}
-          <mesh position={[0, -0.08, -0.16]}>
-            <cylinderGeometry args={[0.11, 0.11, 0.22, 12]} />
-            <meshStandardMaterial color="#1b2230" roughness={0.6} />
-          </mesh>
-        </Part>
-      </group>
-
-      {/* STEM */}
-      <group ref={stemRef}>
-        <Part id="stem" onSelect={handleSelect}>
-          <RoundedBox
-            args={[0.54, 0.3, 0.54]}
-            radius={0.035}
-            smoothness={3}
-            position={[0, 0.13, 0]}
-            castShadow
-          >
-            <Surface
-              color={accent}
-              selected={selected('stem')}
-              glow="#ffffff"
-              roughness={0.33}
-            />
-          </RoundedBox>
-          <mesh
-            geometry={stemGeometry}
-            rotation={[-Math.PI / 2, 0, 0]}
-            position={[0, 0.27, 0]}
-            castShadow
-          >
-            <Surface
-              color={accent}
-              selected={selected('stem')}
-              glow="#ffffff"
-              roughness={0.3}
-            />
-          </mesh>
-        </Part>
-      </group>
-
-      {/* TOP HOUSING */}
-      <group ref={topRef}>
-        <Part id="top" onSelect={handleSelect}>
-          <mesh
-            geometry={topGeometry}
-            rotation={[-Math.PI / 2, 0, 0]}
-            castShadow
-            receiveShadow
-          >
-            <Surface
-              color="#2b3648"
-              selected={selected('top')}
-              glow={accent}
-              transparent
-              opacity={0.6}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-              metalness={0.2}
-              roughness={0.22}
-            />
-          </mesh>
-          {[
-            [-0.7, -0.7],
-            [0.7, -0.7],
-            [-0.7, 0.7],
-            [0.7, 0.7],
-          ].map(([x, z]) => (
-            <mesh key={`${x}-${z}`} position={[x, 0.14, z]} castShadow>
-              <cylinderGeometry args={[0.07, 0.07, 0.3, 12]} />
-              <meshStandardMaterial color="#3b4658" metalness={0.35} roughness={0.42} />
-            </mesh>
-          ))}
-        </Part>
-      </group>
-
-      {/* LED SLOT */}
-      <Part id="led" onSelect={handleSelect}>
-        <mesh position={[0, 0.3, -0.87]} castShadow>
-          <boxGeometry args={[0.3, 0.16, 0.14]} />
-          <Surface
-            color={accent}
-            selected={selected('led')}
-            glow="#ffffff"
-            emissive={accent}
-            emissiveIntensity={selected('led') ? 0.9 : 0.28}
-            roughness={0.3}
-          />
-        </mesh>
-      </Part>
-
-      {/* KEYCAP (opsional) */}
+    <group ref={rootRef} rotation={[0.35, 0.6, 0]}>
+      {/* Optional Keycap */}
       {showKeycap && (
-        <group ref={keycapRef} position={[0, 1.32, 0]}>
-          <Part id="stem" onSelect={handleSelect}>
-            <RoundedBox args={[1.5, 0.4, 1.5]} radius={0.075} smoothness={4} castShadow>
-              <meshPhysicalMaterial
-                color="#dbe4f0"
-                transparent
-                opacity={0.32}
-                transmission={0.25}
-                thickness={0.4}
-                roughness={0.26}
-                metalness={0.08}
-                side={THREE.DoubleSide}
-              />
-            </RoundedBox>
-            <mesh position={[0, -0.19, 0]}>
-              <boxGeometry args={[0.48, 0.04, 0.48]} />
-              <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.35} />
-            </mesh>
-          </Part>
+        <group ref={keycapRef} position={[0, 2.05, 0]} onClick={handleClick('keycap')}>
+          <mesh position={[0, 0, 0]} castShadow>
+            <boxGeometry args={[2.15, 0.85, 2.15]} />
+            <meshStandardMaterial color="#FAF7F2" roughness={0.35} metalness={0.05} />
+          </mesh>
+          <mesh position={[0, 0.43, 0]}>
+            <boxGeometry args={[1.65, 0.06, 1.65]} />
+            <meshStandardMaterial color="#830000" roughness={0.4} />
+          </mesh>
         </group>
       )}
 
-      {/* LABEL KOMPONEN SAAT EXPLODED VIEW */}
-      {exploded &&
-        EXPLODED_LABELS.map((label) => (
-          <Html
-            key={label.id}
-            position={[1.32, label.y, 0]}
-            center
-            distanceFactor={8}
-            className="part-label"
-          >
-            {label.text}
+      {/* 1. Bottom Housing & Gold Pins */}
+      <group ref={bottomRef} onClick={handleClick('bottom')}>
+        <mesh position={[0, 0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.1, 0.9, 2.1]} />
+          <meshStandardMaterial
+            color={bottomHousing.color}
+            roughness={0.45}
+            metalness={0.1}
+            emissive={emissiveFor('bottom')}
+            emissiveIntensity={emissiveIntensityFor('bottom')}
+          />
+        </mesh>
+        <mesh position={[0, -0.65, 0]}>
+          <cylinderGeometry args={[0.32, 0.35, 0.5, 24]} />
+          <meshStandardMaterial color={bottomHousing.color} roughness={0.45} metalness={0.1} />
+        </mesh>
+        <mesh position={[-0.55, -0.72, -0.45]}>
+          <boxGeometry args={[0.12, 0.65, 0.08]} />
+          <meshStandardMaterial color="#D4AF37" roughness={0.25} metalness={0.85} />
+        </mesh>
+        <mesh position={[0.45, -0.72, -0.55]}>
+          <boxGeometry args={[0.12, 0.65, 0.08]} />
+          <meshStandardMaterial color="#D4AF37" roughness={0.25} metalness={0.85} />
+        </mesh>
+        {exploded && (
+          <Html position={[1.45, -0.2, 0]} center>
+            <div className="stage-3d-label">Bottom Housing ({bottomHousing.name})</div>
           </Html>
-        ))}
+        )}
+      </group>
+
+      {/* 2. Contact Leaf */}
+      <group ref={leafRef} onClick={handleClick('leaf')}>
+        <mesh position={[0, 0.25, -0.55]}>
+          <boxGeometry args={[0.95, 0.7, 0.1]} />
+          <meshStandardMaterial
+            color="#E5A93C"
+            roughness={0.3}
+            metalness={0.8}
+            emissive={emissiveFor('leaf')}
+            emissiveIntensity={emissiveIntensityFor('leaf')}
+          />
+        </mesh>
+        {exploded && (
+          <Html position={[-1.45, 0.25, -0.55]} center>
+            <div className="stage-3d-label">Contact Leaf</div>
+          </Html>
+        )}
+      </group>
+
+      {/* 3. Helical Spring */}
+      <mesh ref={springRef} geometry={springGeo} position={[0, 0.25, 0]} onClick={handleClick('spring')}>
+        <meshStandardMaterial
+          color={spring.color}
+          roughness={0.2}
+          metalness={0.9}
+          emissive={emissiveFor('spring')}
+          emissiveIntensity={emissiveIntensityFor('spring')}
+        />
+        {exploded && (
+          <Html position={[1.25, 0.35, 0]} center>
+            <div className="stage-3d-label">Spring ({spring.weight})</div>
+          </Html>
+        )}
+      </mesh>
+
+      {/* 4. SMD LED */}
+      <group ref={ledRef} position={[0, 0.42, 0.68]} onClick={handleClick('led')}>
+        <mesh>
+          <boxGeometry args={[0.55, 0.16, 0.32]} />
+          <meshStandardMaterial
+            color={led.color}
+            emissive={led.color}
+            emissiveIntensity={0.95}
+          />
+        </mesh>
+        <pointLight position={[0, 0.2, 0.1]} color={led.color} intensity={0.9} distance={3.5} />
+        {exploded && (
+          <Html position={[0, -0.25, 0.95]} center>
+            <div className="stage-3d-label">LED ({led.name})</div>
+          </Html>
+        )}
+      </group>
+
+      {/* 5. MX Cross Stem */}
+      <group ref={stemRef} onClick={handleClick('stem')}>
+        <mesh position={[0, 0.7, 0]} castShadow>
+          <boxGeometry args={[1.15, 0.75, 1.0]} />
+          <meshStandardMaterial
+            color={stemColor.color}
+            roughness={0.3}
+            metalness={0.05}
+            emissive={emissiveFor('stem')}
+            emissiveIntensity={emissiveIntensityFor('stem')}
+          />
+        </mesh>
+        <mesh position={[0, 0.15, 0]}>
+          <cylinderGeometry args={[0.14, 0.12, 0.65, 16]} />
+          <meshStandardMaterial color={stemColor.color} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 1.32, 0]}>
+          <boxGeometry args={[0.18, 0.6, 0.72]} />
+          <meshStandardMaterial color={stemColor.color} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 1.32, 0]}>
+          <boxGeometry args={[0.72, 0.6, 0.18]} />
+          <meshStandardMaterial color={stemColor.color} roughness={0.3} />
+        </mesh>
+        {exploded && (
+          <Html position={[-1.4, 1.15, 0]} center>
+            <div className="stage-3d-label">MX Stem ({stemColor.name})</div>
+          </Html>
+        )}
+      </group>
+
+      {/* 6. Top Housing */}
+      <group ref={topRef} onClick={handleClick('top')}>
+        <mesh position={[0, 0.82, 0]}>
+          <boxGeometry args={[2.08, 0.75, 2.08]} />
+          <meshStandardMaterial
+            color={topHousing.color}
+            transparent={topHousing.opacity < 1}
+            opacity={topHousing.opacity}
+            roughness={0.15}
+            metalness={0.05}
+            emissive={emissiveFor('top')}
+            emissiveIntensity={emissiveIntensityFor('top')}
+          />
+        </mesh>
+        {exploded && (
+          <Html position={[1.45, 1.1, 0]} center>
+            <div className="stage-3d-label">Top Housing ({topHousing.name})</div>
+          </Html>
+        )}
+      </group>
     </group>
-  )
+  );
 }

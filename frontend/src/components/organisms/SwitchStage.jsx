@@ -1,163 +1,97 @@
-import { Suspense, useEffect, useRef } from 'react'
-import { Canvas } from '@react-three/fiber'
-import {
-  ContactShadows,
-  Environment,
-  Grid,
-  Lightformer,
-  OrbitControls,
-} from '@react-three/drei'
-import SwitchModel from '../../three/SwitchModel.jsx'
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import SwitchModel from '../../three/SwitchModel';
+import Toggle from '../atoms/Toggle';
+import Button from '../atoms/Button';
+import Badge from '../atoms/Badge';
+
+const PART_NAMES = {
+  top: 'Top Housing',
+  stem: 'MX Cross Stem',
+  spring: 'Helical Spring',
+  leaf: 'Contact Leaf',
+  led: 'SMD LED',
+  bottom: 'Bottom Housing',
+  keycap: 'Keycap Preview',
+};
 
 export default function SwitchStage({
-  switchItem,
-  pressed,
+  topHousing,
+  bottomHousing,
+  stemColor,
+  spring,
+  led,
   exploded,
+  onToggleExploded,
   autoRotate,
+  onToggleAutoRotate,
   showKeycap,
+  onToggleKeycap,
+  isPressing,
+  onPressStart,
+  onPressEnd,
   selectedPart,
   onSelectPart,
-  onPressPulse,
-  resetToken,
 }) {
-  const controls = useRef(null)
-
-  useEffect(() => {
-    if (resetToken > 0) controls.current?.reset()
-  }, [resetToken])
-
   return (
-    <section className="stage" style={{ '--accent-color': switchItem.color }}>
-      <div className="stage__canvas">
-        <Canvas
-          shadows
-          dpr={[1, 2]}
-          camera={{ position: [3.2, 2.5, 3.7], fov: 38 }}
-          gl={{ antialias: true, alpha: true }}
-          onPointerMissed={() => onSelectPart(null)}
-        >
-          <ambientLight intensity={0.55} />
-          <hemisphereLight args={['#8dd3ff', '#0a0d14', 0.7]} />
-          <directionalLight
-            position={[4, 7, 4]}
-            intensity={2.4}
-            castShadow
-            shadow-mapSize={[1024, 1024]}
-            shadow-bias={-0.0005}
-          />
-          <pointLight position={[-3.5, 2, -3]} intensity={12} color="#a78bfa" distance={12} />
-          <pointLight position={[3, 1.2, 3]} intensity={8} color={switchItem.color} distance={10} />
+    <section className="stage-card" aria-label="Stage 3D Switch">
+      <div className="stage-toolbar">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <Toggle active={exploded} onClick={onToggleExploded}>
+            {exploded ? 'Exploded View: Aktif' : 'Exploded View'}
+          </Toggle>
+          <Toggle active={autoRotate} onClick={onToggleAutoRotate}>
+            Auto-Rotate
+          </Toggle>
+          <Toggle active={showKeycap} onClick={onToggleKeycap}>
+            Keycap
+          </Toggle>
+        </div>
+        <Badge variant={selectedPart ? 'crimson' : 'default'}>
+          {selectedPart ? `Dipilih: ${PART_NAMES[selectedPart] || selectedPart}` : 'Drag untuk putar · Klik part'}
+        </Badge>
+      </div>
 
-          <Suspense fallback={null}>
-            <Environment resolution={128}>
-              <Lightformer
-                form="rect"
-                intensity={1.6}
-                color="#7dd3fc"
-                position={[-3, 4, 2]}
-                scale={[5, 5, 1]}
-              />
-              <Lightformer
-                form="rect"
-                intensity={1.2}
-                color="#c4b5fd"
-                position={[3, 2, -3]}
-                scale={[4, 4, 1]}
-              />
-              <Lightformer form="ring" intensity={0.8} color="#ffffff" position={[0, 5, 0]} scale={3} />
-            </Environment>
-
-            <SwitchModel
-              accent={switchItem.color}
-              pressed={pressed}
-              exploded={exploded}
-              selectedPart={selectedPart}
-              onSelectPart={onSelectPart}
-              onPress={onPressPulse}
-              showKeycap={showKeycap}
-            />
-
-            <ContactShadows
-              position={[0, -0.12, 0]}
-              opacity={0.6}
-              scale={8}
-              blur={2.6}
-              far={3.2}
-              resolution={512}
-              color="#000000"
-            />
-            <Grid
-              position={[0, -0.13, 0]}
-              args={[10, 10]}
-              cellSize={0.5}
-              cellThickness={0.6}
-              cellColor="#1b2a3b"
-              sectionSize={2}
-              sectionThickness={1}
-              sectionColor="#29506b"
-              fadeDistance={14}
-              fadeStrength={1.2}
-              infiniteGrid
-            />
-          </Suspense>
-
-          <OrbitControls
-            ref={controls}
-            makeDefault
-            enablePan={false}
-            enableDamping
-            dampingFactor={0.08}
-            minDistance={2.4}
-            maxDistance={7}
-            minPolarAngle={0.2}
-            maxPolarAngle={Math.PI / 2.05}
+      <div className="stage-canvas-wrap">
+        <Canvas shadows camera={{ position: [0, 1.5, 6.8], fov: 38 }}>
+          <ambientLight intensity={0.75} />
+          <directionalLight position={[5, 8, 6]} intensity={0.95} castShadow />
+          <directionalLight position={[-5, -3, -4]} intensity={0.4} color="#FAF7F2" />
+          <gridHelper args={[10, 16, '#830000', '#D6CEC0']} position={[0, -1.75, 0]} />
+          <SwitchModel
+            topHousing={topHousing}
+            bottomHousing={bottomHousing}
+            stemColor={stemColor}
+            spring={spring}
+            led={led}
+            exploded={exploded}
+            isPressing={isPressing}
             autoRotate={autoRotate}
-            autoRotateSpeed={1.1}
-            target={[0, 0.45, 0]}
+            showKeycap={showKeycap}
+            selectedPart={selectedPart}
+            onSelectPart={onSelectPart}
           />
+          <OrbitControls enablePan={false} minDistance={4} maxDistance={11} />
         </Canvas>
       </div>
 
-      <div className="stage__scanline" />
-      <span className="stage__corner stage__corner--tl" />
-      <span className="stage__corner stage__corner--tr" />
-      <span className="stage__corner stage__corner--bl" />
-      <span className="stage__corner stage__corner--br" />
-
-      <div className="stage__hud">
-        <div className="hud-top">
-          <div className="hud-chip">
-            <span className="hud-chip__label">Model / Procedural</span>
-            <span className="hud-chip__value">{switchItem.code}</span>
-          </div>
-          <div className="hud-chip">
-            <span className="hud-chip__label">Active profile</span>
-            <span className="hud-chip__value hud-chip__value--accent">{switchItem.type}</span>
-          </div>
-        </div>
-
-        <div className="hud-bottom">
-          <div className="hud-hint">
-            DRAG · ROTATE
-            <br />
-            SCROLL · ZOOM
-            <br />
-            CLICK · INSPECT
-          </div>
-          <div className="travel-meter">
-            <div className="travel-meter__label">
-              <span>TRAVEL</span>
-              <span>{pressed ? switchItem.actuation : '0.0 mm'}</span>
-            </div>
-            <div className="travel-meter__track">
-              <div
-                className="travel-meter__fill"
-                style={{ width: pressed ? '72%' : '8%' }}
-              />
-            </div>
-          </div>
-        </div>
+      <div className="stage-hud-bottom">
+        <span className="font-mono" style={{ fontSize: 12, color: 'var(--color-on-surface-variant)' }}>
+          Tahan tombol untuk menekan stem &amp; pegas 3D beserta simulasi suara
+        </span>
+        <Button
+          variant="primary"
+          onPointerDown={onPressStart}
+          onPointerUp={onPressEnd}
+          onPointerLeave={onPressEnd}
+          onKeyDown={(e) => {
+            if (e.key === ' ' || e.key === 'Enter') onPressStart();
+          }}
+          onKeyUp={onPressEnd}
+        >
+          {isPressing ? 'Menekan Switch...' : 'Simulasi Tekan & Suara'}
+        </Button>
       </div>
     </section>
-  )
+  );
 }

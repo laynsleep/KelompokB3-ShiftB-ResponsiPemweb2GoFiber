@@ -1,13 +1,11 @@
-import SpecItem from '../atoms/SpecItem.jsx'
+import SpecItem from '../atoms/SpecItem';
 
-export default function SpecList({ item }) {
+export default function SpecList({ items }) {
   return (
-    <div className="spec-list">
-      <SpecItem label="Tipe" value={item.type} />
-      <SpecItem label="Actuation force" value={item.force} />
-      <SpecItem label="Pre-travel" value={item.actuation} />
-      <SpecItem label="Total travel" value={item.travel} />
-      <SpecItem label="Profil suara" value={item.sound} />
+    <div>
+      {items.map((item) => (
+        <SpecItem key={item.label} label={item.label} value={item.value} />
+      ))}
     </div>
-  )
+  );
 }

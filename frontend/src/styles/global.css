@@ -5,57 +5,57 @@
 }
 
 html,
-body,
-#root {
-  min-height: 100%;
-}
-
 body {
   margin: 0;
-  background:
-    radial-gradient(900px 620px at 18% -8%, rgba(50, 120, 160, 0.16), transparent 65%),
-    radial-gradient(820px 560px at 92% 8%, rgba(120, 80, 190, 0.14), transparent 62%),
-    radial-gradient(700px 500px at 50% 110%, rgba(30, 90, 110, 0.12), transparent 65%),
-    var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
+  padding: 0;
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-body-md);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
-button {
-  font: inherit;
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
   color: inherit;
 }
 
-::selection {
-  background: rgba(94, 234, 212, 0.28);
-  color: #fff;
+button {
+  cursor: pointer;
 }
 
-::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(126, 152, 190, 0.22);
-  border-radius: 99px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(126, 152, 190, 0.4);
-  background-clip: padding-box;
+img {
+  display: block;
+  max-width: 100%;
 }
 
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-headline {
+  font-family: var(--font-headline);
 }

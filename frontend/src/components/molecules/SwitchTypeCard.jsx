@@ -1,20 +1,57 @@
-export default function SwitchTypeCard({ item, active, onSelect }) {
+import Badge from '../atoms/Badge';
+import Button from '../atoms/Button';
+import { formatRp } from '../../data/switches';
+
+export default function SwitchTypeCard({ product, onAddToCart, onInspect3D }) {
+  const imgSrc = product.image_url || '/images/switch_linear_teal.jpg';
   return (
-    <button
-      type="button"
-      className={`switch-card ${active ? 'is-active' : ''}`}
-      style={{ '--card-color': item.color }}
-      onClick={() => onSelect(item.id)}
-      aria-pressed={active}
-    >
-      <span className="switch-card__dot" />
-      <span className="switch-card__body">
-        <span className="switch-card__name">{item.name}</span>
-        <span className="switch-card__meta">
-          {item.type} · {item.code}
-        </span>
-      </span>
-      <span className="switch-card__arrow">→</span>
-    </button>
-  )
+    <article className="switch-type-card">
+      <div className="switch-type-card-img">
+        <img src={imgSrc} alt={product.name} />
+      </div>
+      <div className="switch-type-card-body">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Badge variant="crimson">{product.type}</Badge>
+          <span className="font-mono tabular-nums" style={{ fontSize: 12, color: 'var(--color-outline)' }}>
+            {product.code}
+          </span>
+        </div>
+
+        <div>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-headline)', fontSize: 18 }}>{product.name}</h3>
+          <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-on-surface-variant)' }}>
+            {product.description || `${product.force} gf · ${product.actuation} / ${product.travel} mm`}
+          </p>
+        </div>
+
+        <div className="font-mono tabular-nums" style={{ fontSize: 12, color: 'var(--color-on-surface-variant)' }}>
+          {product.force} gf · {product.actuation}/{product.travel} mm · {product.sound || 'Standar'}
+        </div>
+
+        <div
+          style={{
+            marginTop: 'auto',
+            paddingTop: 12,
+            borderTop: '1px solid var(--color-outline-variant)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
+        >
+          <strong className="font-mono tabular-nums" style={{ fontSize: 15, color: 'var(--color-primary)' }}>
+            {formatRp(product.price)}
+          </strong>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <Button variant="outline" size="sm" onClick={() => onInspect3D && onInspect3D(product)}>
+              3D Lab
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => onAddToCart && onAddToCart(product)}>
+              + Keranjang
+            </Button>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
 }
