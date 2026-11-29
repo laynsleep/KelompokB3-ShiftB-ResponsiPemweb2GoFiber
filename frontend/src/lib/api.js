@@ -1,4 +1,4 @@
-import { clearSession, getToken, getUser } from './auth';
+import { clearSession, getToken } from './auth';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -20,9 +20,10 @@ const GO_FIELD_MAP = {
   Description: 'description',
   ImageURL: 'image_url',
   CategoryID: 'category_id',
-  Items: 'items',
   ProductID: 'product_id',
+  BuyerName: 'buyer_name',
   Quantity: 'quantity',
+  Status: 'status',
 };
 
 export function mapFieldErrors(errors = []) {
@@ -33,6 +34,38 @@ export function mapFieldErrors(errors = []) {
     mapped[key] = err.message || 'Input tidak valid';
   }
   return mapped;
+}
+
+// ── Helper kontrak modul order (satu tempat bersama api.orders) ───────────
+
+export const ORDER_STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
+export function getOrderTotal(order) {
+  return Number(order?.total_price ?? order?.total ?? 0);
+}
+
+export function getOrderItemLabel(order) {
+  const product = order?.product;
+  const name = product?.name || `Produk #${order?.product_id ?? '-'}`;
+  const code = product?.code ? ` (${product.code})` : '';
+  return `${order?.quantity ?? 0}× ${name}${code}`;
+}
+
+export function formatOrderDate(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 async function request(path, options = {}) {
@@ -69,44 +102,6 @@ async function request(path, options = {}) {
   return payload;
 }
 
-// Local demo store for /api/orders (pending Agen 44 final backend contract)
-let demoOrders = [
-  {
-    id: 1,
-    user_id: 3,
-    customer_name: 'Raka Pratama',
-    status: 'pending',
-    total: 170000,
-    items: [
-      {
-        id: 1,
-        product_id: 1,
-        quantity: 2,
-        price: 85000,
-        product: { id: 1, name: 'Crimson Linear', code: 'SW-L45', type: 'Linear' },
-      },
-    ],
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 2,
-    user_id: 5,
-    customer_name: 'Nadia Putri',
-    status: 'paid',
-    total: 72000,
-    items: [
-      {
-        id: 2,
-        product_id: 2,
-        quantity: 1,
-        price: 72000,
-        product: { id: 2, name: 'Senja Amber Tactile', code: 'SW-T67', type: 'Tactile' },
-      },
-    ],
-    created_at: new Date().toISOString(),
-  },
-];
-
 export const api = {
   status: () => request('/api/status'),
 
@@ -138,55 +133,16 @@ export const api = {
     remove: (id) => request(`/api/products/${id}`, { method: 'DELETE' }),
   },
 
-  // Placeholder Agen 44 — semua akses Order terpusat di sini
+  // Semua akses modul order memakai endpoint backend /api/orders.
   orders: {
-    isDemo: true,
-    list: async () => {
-      const user = getUser();
-      const items = user?.role === 'admin'
-        ? demoOrders
-        : demoOrders.filter((o) => o.user_id === (user?.id || 3));
-      return { success: true, message: 'Mode Demo (Agen 44)', data: items };
-    },
-    create: async ({ items }, productCatalog = []) => {
-      const user = getUser();
-      const lineItems = (items || []).map((it, idx) => {
-        const prod = productCatalog.find((p) => Number(p.id) === Number(it.product_id)) || {
-          id: it.product_id,
-          name: `Switch #${it.product_id}`,
-          code: 'SW-DEMO',
-          type: 'Linear',
-          price: 85000,
-        };
-        const qty = Math.max(1, Number(it.quantity) || 1);
-        return {
-          id: Date.now() + idx,
-          product_id: prod.id,
-          quantity: qty,
-          price: prod.price,
-          product: { id: prod.id, name: prod.name, code: prod.code, type: prod.type },
-        };
-      });
-      const total = lineItems.reduce((sum, li) => sum + li.price * li.quantity, 0);
-      const next = {
-        id: demoOrders.length ? Math.max(...demoOrders.map((o) => o.id)) + 1 : 1,
-        user_id: user?.id || 3,
-        customer_name: user?.name || 'Raka Pratama',
-        status: 'pending',
-        total,
-        items: lineItems,
-        created_at: new Date().toISOString(),
-      };
-      demoOrders = [next, ...demoOrders];
-      return { success: true, message: 'Order demo dibuat', data: next };
-    },
-    updateStatus: async (id, status) => {
-      demoOrders = demoOrders.map((o) => (o.id === id ? { ...o, status } : o));
-      return { success: true, message: 'Status demo diperbarui', data: demoOrders.find((o) => o.id === id) };
-    },
-    remove: async (id) => {
-      demoOrders = demoOrders.filter((o) => o.id !== id);
-      return { success: true, message: 'Order demo dihapus', data: null };
-    },
+    list: () => request('/api/orders'),
+    get: (id) => request(`/api/orders/${id}`),
+    create: (body) => request('/api/orders', { method: 'POST', body: JSON.stringify(body) }),
+    updateStatus: (id, status) =>
+      request(`/api/orders/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+    remove: (id) => request(`/api/orders/${id}`, { method: 'DELETE' }),
   },
 };

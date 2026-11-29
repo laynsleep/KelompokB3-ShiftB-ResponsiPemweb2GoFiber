@@ -94,6 +94,9 @@ export default function LoginPage({ onNavigate, onLoginSuccess }) {
                 Demo Admin
               </Button>
             </div>
+            <p style={{ fontSize: 11, color: 'var(--color-outline)', margin: '6px 0 0' }}>
+              Demo di atas hanya untuk pratinjau UI. Modul order memerlukan token asli dari login backend.
+            </p>
           </div>
 
           <div
