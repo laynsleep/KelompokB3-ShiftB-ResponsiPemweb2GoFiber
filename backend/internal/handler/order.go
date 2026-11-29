@@ -14,6 +14,7 @@ import (
 var (
 	errProductNotFound   = errors.New("produk tidak ditemukan")
 	errInsufficientStock = errors.New("stok tidak mencukupi")
+	errOrderNotFound     = errors.New("order tidak ditemukan")
 )
 
 /*
@@ -180,4 +181,101 @@ func (h *OrderHandler) Create(c fiber.Ctx) error {
 		}
 	}
 	return success(c, fiber.StatusCreated, "Order berhasil dibuat", result)
+}
+
+// PATCH - /api/orders/:id
+func (h *OrderHandler) UpdateStatus(c fiber.Ctx) error {
+	userID, role, ok := currentUser(c)
+	if !ok {
+		return fail(c, fiber.StatusUnauthorized, "Token tidak valid")
+	}
+
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil || id == 0 {
+		return fail(c, fiber.StatusBadRequest, "ID order tidak valid")
+	}
+
+	var input UpdateOrderStatusInput
+	if err := c.Bind().Body(&input); err != nil {
+		return fail(c, fiber.StatusBadRequest, "Format request tidak valid")
+	}
+	if err := h.Validate.Struct(input); err != nil {
+		return formatValidationErrors(c, err)
+	}
+	if !model.IsValidOrderStatus(input.Status) {
+		return validationFail(c, []fiber.Map{{
+			"field":   "status",
+			"tag":     "oneof",
+			"message": "Status harus pending, paid, atau cancelled",
+		}})
+	}
+
+	q := h.DB.Model(&model.Order{}).Where("id = ?", id)
+	if role != "admin" {
+		q = q.Where("user_id = ?", userID)
+	}
+
+	var order model.Order
+	if err := q.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fail(c, fiber.StatusNotFound, "Order tidak ditemukan")
+		}
+		return fail(c, fiber.StatusInternalServerError, "Gagal mengambil order")
+	}
+
+	if role != "admin" {
+		if input.Status != model.OrderStatusCancelled {
+			return fail(c, fiber.StatusForbidden, "Customer hanya bisa membatalkan order sendiri")
+		}
+		if order.Status != model.OrderStatusPending {
+			return fail(c, fiber.StatusConflict, "Order tidak bisa dibatalkan")
+		}
+	}
+
+	if err := h.DB.Model(&order).Update("status", input.Status).Error; err != nil {
+		return fail(c, fiber.StatusInternalServerError, "Gagal memperbarui status order")
+	}
+
+	var updated model.Order
+	if err := h.DB.Preload("User").Preload("Product").First(&updated, id).Error; err != nil {
+		return fail(c, fiber.StatusInternalServerError, "Gagal mengambil order")
+	}
+	return success(c, fiber.StatusOK, "Status order berhasil diperbarui", updated)
+}
+
+// DELETE - /api/orders/:id
+func (h *OrderHandler) Delete(c fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
+	if err != nil {
+		return fail(c, fiber.StatusBadRequest, "ID order tidak valid")
+	}
+
+	err = h.DB.Transaction(func(tx *gorm.DB) error {
+		var order model.Order
+		if err := tx.First(&order, id).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errOrderNotFound
+			}
+			return err
+		}
+
+		if err := tx.Delete(&order).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Model(&model.Product{}).
+			Where("id = ?", order.ProductID).
+			UpdateColumn("stock", gorm.Expr("stock + ?", order.Quantity)).Error; err != nil {
+			return err
+		}
+		return nil
+	})
+
+	if err != nil {
+		if errors.Is(err, errOrderNotFound) {
+			return fail(c, fiber.StatusNotFound, "Order tidak ditemukan")
+		}
+		return fail(c, fiber.StatusInternalServerError, "Gagal menghapus order")
+	}
+	return success(c, fiber.StatusOK, "Order berhasil dihapus", nil)
 }

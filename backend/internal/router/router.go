@@ -62,4 +62,6 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	orders.Get("/", middleware.Auth(cfg), orderHandler.GetAll)
 	orders.Get("/:id", middleware.Auth(cfg), orderHandler.GetByID)
 	orders.Post("/", middleware.Auth(cfg), orderHandler.Create)
+	orders.Patch("/:id", middleware.Auth(cfg), orderHandler.UpdateStatus)
+	orders.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), orderHandler.Delete)
 }
