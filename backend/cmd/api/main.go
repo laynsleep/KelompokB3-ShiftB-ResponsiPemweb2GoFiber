@@ -26,6 +26,7 @@ func main() {
 
 	// ── Koneksi database + migrasi ──────────────────────────────
 	db := config.ConnectDB(cfg)
+	config.SeedUsers(db)
 
 	// ── Fiber app dengan error handler global ───────────────────
 	app := fiber.New(fiber.Config{
