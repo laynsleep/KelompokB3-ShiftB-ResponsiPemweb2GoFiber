@@ -17,7 +17,7 @@
 | --- | ----------------------- | --------- | ---------- | ----------- | -------------------- | --------------------- |
 | 1   | Khoirul Rosyid Gunawan  | H1H024036 | Shift B    | Shift B     | Autentikasi (register, login, profil, logout), JWT + bcrypt, middleware auth & role (`customer`/`admin`, 403), CRUD `categories` (`/api/auth/*`, `/api/categories`, halaman login/register & admin categories) |    https://youtu.be/zt-rHSTXZdg        |
 | 2   | Fachriel Yoga Wicaksono | H1H024042 | Shift B    | Shift B     | CRUD `products`, relasi `Preload("Category")`, paginasi (`page`, `per_page`) + search & filter category/type (`/api/products`, halaman katalog & admin products) | [Hi yutub](https://youtu.be/foDyUBJ44bM) |
-| 3   | Chaedar Ali Amrulloh    | H1H024044 | Shift B    | Shift B     | CRUD `orders` (transaction, hitung `total_price` di server, cek stok & status), kesiapan deploy backend (`/api/orders`, `/api/status`, halaman orders & checkout) |  |
+| 3   | Chaedar Ali Amrulloh    | H1H024044 | Shift B    | Shift B     | CRUD `orders` (transaction, hitung `total_price` di server, cek stok & status), kesiapan deploy backend (`/api/orders`, `/api/status`, halaman orders & checkout) | [Youtube](https://youtu.be/8k3x94uEPis) |
 
 ---
 
@@ -27,13 +27,23 @@ aplikasi yang kami buat digunakan untuk mereka yang punya hobi dalam permodifan 
 
 ---
 
+## 🔑 Web Deploy
+
+Web: [bb3.athafa.cloud](bb3.athafa.cloud)
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@switchlab.test` | `admin123` |
+| Customer | `customer@switchlab.test` | `customer123` |
+
+---
+
 ## ⚙️ Penjelasan Teknis
 
 ### 1. Teknologi (Tech Stack)
 
 - **Backend:** Go Fiber v3
-- **Frontend:**
-  - Prototype 3D: React 19 + Vite 7 + React Three Fiber / drei (arsitektur Atomic Design)
+- **Frontend:** React 19 + Vite 7 + React Three Fiber / drei
 - **Database:** MySQL / MariaDB
 - **Library / Package:** GORM + driver MySQL, `validator/v10`, `golang-jwt/jwt/v5`, `golang.org/x/crypto/bcrypt`, `godotenv`
 
@@ -99,15 +109,52 @@ npm run dev
 
 ---
 
-## 🔑 Akun Uji (Dummy)
+## 📡 Dokumentasi API
 
-Akun dummy dan katalog awal dibuat otomatis oleh seeder saat backend pertama kali dijalankan (`config.SeedUsers(db)` dan `config.SeedCatalog(db)` di `backend/cmd/api/main.go`). Masukkan kredensial di bawah ini manual pada halaman login:
+**Format respons**
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@switchlab.test` | `admin123` |
-| Customer | `customer@switchlab.test` | `customer123` |
+Sukses:
 
-Login memanggil `POST /api/auth/login` dan menghasilkan JWT asli dari backend. Tidak ada token statis di frontend.
+```json
+{
+  "success": true,
+  "message": "Daftar produk",
+  "data": [],
+  "meta": {}
+}
+```
 
----
+Gagal:
+
+```json
+{
+  "success": false,
+  "message": "Validasi gagal",
+  "errors": [{ "field": "name", "tag": "required", "message": "Name wajib diisi" }]
+}
+```
+
+### Daftar Endpoint
+
+| No | Method | Endpoint | Auth | Role / Akses | Deskripsi |
+| --- | ------ | -------- | ---- | ------------ | --------- |
+| 1 | `GET` | `/api/status` | Tidak | Publik | Health check API |
+| 2 | `POST` | `/api/auth/register` | Tidak | Publik | Registrasi akun; role selalu `customer` |
+| 3 | `POST` | `/api/auth/login` | Tidak | Publik | Login; mengembalikan JWT + profil user |
+| 4 | `GET` | `/api/auth/me` | Ya | `admin`, `customer` | Profil user yang sedang login |
+| 5 | `POST` | `/api/auth/logout` | Ya | `admin`, `customer` | Logout; token dihapus di sisi client |
+| 6 | `GET` | `/api/categories` | Tidak | Publik | Daftar seluruh kategori |
+| 7 | `GET` | `/api/categories/:id` | Tidak | Publik | Detail kategori |
+| 8 | `POST` | `/api/categories` | Ya | `admin` | Buat kategori baru |
+| 9 | `PATCH` | `/api/categories/:id` | Ya | `admin` | Perbarui kategori |
+| 10 | `DELETE` | `/api/categories/:id` | Ya | `admin` | Hapus kategori |
+| 11 | `GET` | `/api/products` | Tidak | Publik | Daftar produk + paginasi, search, filter kategori |
+| 12 | `GET` | `/api/products/:id` | Tidak | Publik | Detail produk beserta kategori |
+| 13 | `POST` | `/api/products` | Ya | `admin`, `customer` | Buat produk baru |
+| 14 | `PATCH` | `/api/products/:id` | Ya | `admin` | Perbarui produk |
+| 15 | `DELETE` | `/api/products/:id` | Ya | `admin` | Hapus produk |
+| 16 | `GET` | `/api/orders` | Ya | `admin` semua order; `customer` order sendiri | Daftar order beserta user & produk |
+| 17 | `GET` | `/api/orders/:id` | Ya | `admin` semua order; `customer` order sendiri | Detail order |
+| 18 | `POST` | `/api/orders` | Ya | `admin`, `customer` | Buat order; stok dikurangi dalam transaksi |
+| 19 | `PATCH` | `/api/orders/:id` | Ya | `admin` semua status; `customer` hanya `cancelled` saat `pending` | Perbarui status order |
+| 20 | `DELETE` | `/api/orders/:id` | Ya | `admin` | Hapus order; stok dikembalikan |
