@@ -4,7 +4,6 @@ export default function AppTemplate({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
   children,
 }) {
@@ -14,7 +13,6 @@ export default function AppTemplate({
         currentRoute={currentRoute}
         onNavigate={onNavigate}
         user={user}
-        cartCount={cartCount}
         onLogout={onLogout}
       />
 
@@ -24,9 +22,6 @@ export default function AppTemplate({
         <div className="container site-footer-inner">
           <span className="font-mono" style={{ fontSize: 12, color: 'var(--color-outline)' }}>
             SwitchLab · CUSTOM MECHANICAL SWITCHES
-          </span>
-          <span className="font-mono" style={{ fontSize: 12, color: 'var(--color-outline)' }}>
-            React + Three.js R3F + Atomic Design
           </span>
         </div>
       </footer>

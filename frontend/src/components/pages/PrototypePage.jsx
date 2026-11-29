@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import LabTemplate from '../templates/LabTemplate';
 import ControlPanel from '../organisms/ControlPanel';
 import SwitchStage from '../organisms/SwitchStage';
@@ -14,20 +14,19 @@ import {
   TOP_HOUSING_OPTIONS,
   playSwitchSound,
 } from '../../data/switches';
+import { api } from '../../lib/api';
 
 export default function PrototypePage({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
-  onAddToCart,
 }) {
   const [topHousing, setTopHousing] = useState(TOP_HOUSING_OPTIONS[0]);
   const [bottomHousing, setBottomHousing] = useState(BOTTOM_HOUSING_OPTIONS[0]);
   const [stemType, setStemType] = useState(STEM_TYPE_OPTIONS[0]);
   const [stemColor, setStemColor] = useState(STEM_COLOR_OPTIONS[0]);
-  const [spring, setSpring] = useState(SPRING_OPTIONS[1]);
+  const [spring, setSpring] = useState(SPRING_OPTIONS[0]);
   const [led, setLed] = useState(LED_OPTIONS[0]);
   const [lube, setLube] = useState(LUBE_OPTIONS[0]);
 
@@ -36,7 +35,25 @@ export default function PrototypePage({
   const [showKeycap, setShowKeycap] = useState(false);
   const [isPressing, setIsPressing] = useState(false);
   const [selectedPart, setSelectedPart] = useState(null);
-  const [quantity, setQuantity] = useState(70);
+  const [quantity, setQuantity] = useState(10);
+  const [categories, setCategories] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    api.categories
+      .list()
+      .then((res) => {
+        if (active) setCategories(Array.isArray(res?.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) setError('Gagal memuat kategori switch.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const unitPrice =
     BASE_CUSTOM_PRICE +
@@ -56,18 +73,61 @@ export default function PrototypePage({
     setIsPressing(false);
   };
 
-  const handleAddCustom = () => {
-    onAddToCart({
-      id: `custom-${Date.now()}`,
-      name: `Custom ${stemType.name} (${spring.weight})`,
-      code: 'CUSTOM-3D',
-      type: stemType.name,
-      price: unitPrice,
-      quantity,
-      specSummary: `${topHousing.name} / ${bottomHousing.name} / ${stemColor.name} / ${led.name} / ${lube.name}`,
-      image_url: '/images/hero_switch_lab.svg',
-    });
-    onNavigate('/cart');
+  const handleCreateOrder = async () => {
+    setError('');
+
+    if (!user) {
+      setError('Masuk terlebih dahulu untuk membuat pesanan.');
+      onNavigate('/login');
+      return;
+    }
+
+    const category = categories.find((c) => c.name === stemType.name);
+    if (!category) {
+      setError(`Kategori ${stemType.name} belum tersedia. Tambahkan dulu di tab Kategori.`);
+      return;
+    }
+
+    setSaving(true);
+    let createdProduct = null;
+    try {
+      const created = await api.products.create({
+        name: `Custom ${stemType.name} (${spring.weight})`,
+        code: `CUSTOM-${Date.now()}`,
+        category_id: category.id,
+        force: parseInt(spring.weight, 10),
+        actuation: parseFloat(stemType.preTravel),
+        travel: parseFloat(stemType.totalTravel),
+        sound: stemType.sound,
+        price: unitPrice,
+        stock: quantity,
+        description: [
+          `Profil ${stemType.name} · ${spring.name}`,
+          `${topHousing.name} / ${bottomHousing.name}`,
+          `Stem ${stemColor.name} · LED ${led.name} · ${lube.name}`,
+        ].join('\n'),
+        image_url: '/images/hero_switch_lab.svg',
+      });
+
+      createdProduct = created?.data;
+      if (!createdProduct?.id) throw new Error('Produk berhasil dibuat, tetapi ID tidak diterima.');
+
+      await api.orders.create({
+        product_id: createdProduct.id,
+        buyer_name: user.name || 'Pelanggan',
+        quantity,
+      });
+      onNavigate('/account');
+    } catch (err) {
+      const detail = err.message || 'Gagal membuat pesanan dari konfigurasi ini.';
+      setError(
+        createdProduct?.id
+          ? `Produk #${createdProduct.id} tersimpan, tetapi pesanan gagal: ${detail}`
+          : detail,
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -75,7 +135,6 @@ export default function PrototypePage({
       currentRoute={currentRoute}
       onNavigate={onNavigate}
       user={user}
-      cartCount={cartCount}
       onLogout={onLogout}
       leftPanel={
         <ControlPanel
@@ -122,7 +181,9 @@ export default function PrototypePage({
           unitPrice={unitPrice}
           quantity={quantity}
           onChangeQuantity={setQuantity}
-          onAddCustomToCart={handleAddCustom}
+          onCreateOrder={handleCreateOrder}
+          saving={saving}
+          error={error}
         />
       }
     />

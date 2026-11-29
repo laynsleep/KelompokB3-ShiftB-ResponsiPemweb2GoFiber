@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Button from '../atoms/Button';
-import { api } from '../../lib/api';
+import { api, friendlyFieldErrors, generalErrorMessage } from '../../lib/api';
+
+const FIELD_LABELS = { name: 'Nama', email: 'Email', password: 'Kata sandi' };
 
 export default function RegisterPage({ onNavigate }) {
   const [name, setName] = useState('');
@@ -22,8 +24,8 @@ export default function RegisterPage({ onNavigate }) {
       setSuccess('Akun customer berhasil dibuat! Silakan masuk.');
       setTimeout(() => onNavigate('/login'), 1000);
     } catch (err) {
-      setError(err.message || 'Registrasi gagal');
-      setFieldErrors(err.fieldErrors || {});
+      setFieldErrors(friendlyFieldErrors(err, FIELD_LABELS));
+      setError(generalErrorMessage(err, FIELD_LABELS, 'Registrasi gagal'));
     } finally {
       setLoading(false);
     }

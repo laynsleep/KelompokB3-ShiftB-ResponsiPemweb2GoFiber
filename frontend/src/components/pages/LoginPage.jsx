@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Button from '../atoms/Button';
-import { api } from '../../lib/api';
+import { api, friendlyFieldErrors, generalErrorMessage } from '../../lib/api';
+
+const FIELD_LABELS = { email: 'Email', password: 'Kata sandi' };
 
 export default function LoginPage({ onNavigate, onLoginSuccess }) {
   const [email, setEmail] = useState('');
@@ -20,17 +22,11 @@ export default function LoginPage({ onNavigate, onLoginSuccess }) {
       onLoginSuccess(token, user);
       onNavigate(user.role === 'admin' ? '/admin/products' : '/account');
     } catch (err) {
-      setError(err.message || 'Email atau password salah');
-      setFieldErrors(err.fieldErrors || {});
+      setFieldErrors(friendlyFieldErrors(err, FIELD_LABELS));
+      setError(generalErrorMessage(err, FIELD_LABELS, 'Email atau password salah'));
     } finally {
       setLoading(false);
     }
-  };
-
-  // Isi kredensial akun uji, tetap login lewat backend (bukan token palsu).
-  const fillTestAccount = (role) => {
-    setEmail(role === 'admin' ? 'admin@switchlab.test' : 'customer@switchlab.test');
-    setPassword(role === 'admin' ? 'admin123' : 'customer123');
   };
 
   return (
@@ -82,18 +78,6 @@ export default function LoginPage({ onNavigate, onLoginSuccess }) {
                 {loading ? 'Memproses...' : 'Masuk ke Lab'}
               </Button>
             </form>
-
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <Button variant="outline" size="sm" fullWidth onClick={() => fillTestAccount('customer')}>
-                Isi Akun Customer
-              </Button>
-              <Button variant="outline" size="sm" fullWidth onClick={() => fillTestAccount('admin')}>
-                Isi Akun Admin
-              </Button>
-            </div>
-            <p style={{ fontSize: 11, color: 'var(--color-outline)', margin: '6px 0 0' }}>
-              Demo di atas hanya untuk pratinjau UI. Modul order memerlukan token asli dari login backend.
-            </p>
           </div>
 
           <div

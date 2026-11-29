@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react';
 import AppTemplate from '../templates/AppTemplate';
-import Badge from '../atoms/Badge';
 import Button from '../atoms/Button';
-import { api } from '../../lib/api';
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '../../data/switches';
+import { api, friendlyFieldErrors, generalErrorMessage } from '../../lib/api';
+
+const FIELD_LABELS = { name: 'Nama kategori', description: 'Deskripsi' };
 
 export default function AdminCategoriesPage({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
 }) {
-  const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
-  const [products, setProducts] = useState(FALLBACK_PRODUCTS);
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
   const [form, setForm] = useState({ id: null, name: '', description: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,7 +26,7 @@ export default function AdminCategoriesPage({
       if (Array.isArray(cRes?.data)) setCategories(cRes.data);
       if (Array.isArray(pRes?.data)) setProducts(pRes.data);
     } catch {
-      setError('Backend tidak terhubung — menampilkan data kategori demo.');
+      setError('Gagal memuat data kategori.');
     } finally {
       setLoading(false);
     }
@@ -53,12 +52,13 @@ export default function AdminCategoriesPage({
       setForm({ id: null, name: '', description: '' });
       await loadData();
     } catch (err) {
-      setError(err.message || 'Gagal menyimpan kategori');
-      setFieldErrors(err.fieldErrors || {});
+      setFieldErrors(friendlyFieldErrors(err, FIELD_LABELS));
+      setError(generalErrorMessage(err, FIELD_LABELS, 'Gagal menyimpan kategori'));
     }
   };
 
-  const handleDelete = async (catId) => {
+  const handleDelete = async (catId, catName) => {
+    if (!window.confirm(`Hapus kategori "${catName}"? Tindakan ini tidak dapat dibatalkan.`)) return;
     setError('');
     try {
       const check = await api.products.list({ category: catId });
@@ -78,20 +78,9 @@ export default function AdminCategoriesPage({
       currentRoute={currentRoute}
       onNavigate={onNavigate}
       user={user}
-      cartCount={cartCount}
       onLogout={onLogout}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <span className="font-mono" style={{ fontSize: 12, color: 'var(--color-primary)' }}>
-            GET / POST / PATCH / DELETE · /api/categories
-          </span>
-          <h1 className="section-title" style={{ fontSize: 32, marginTop: 4 }}>Manajemen Kategori Switch</h1>
-        </div>
-        <Button variant="primary" onClick={() => setForm({ id: null, name: '', description: '' })}>
-          + Tambah Kategori
-        </Button>
-      </div>
+      <h1 className="section-title" style={{ fontSize: 32 }}>Manajemen Kategori Switch</h1>
 
       {error && <div className="alert alert--error">{error}</div>}
 
@@ -109,7 +98,7 @@ export default function AdminCategoriesPage({
                     <th>ID</th>
                     <th>Nama Kategori</th>
                     <th>Deskripsi</th>
-                    <th>Produk (FE)</th>
+                    <th>Jumlah Produk</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
@@ -125,7 +114,7 @@ export default function AdminCategoriesPage({
                           <Button variant="outline" size="sm" onClick={() => setForm({ ...cat })}>
                             Edit
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => handleDelete(cat.id)}>
+                          <Button variant="outline" size="sm" onClick={() => handleDelete(cat.id, cat.name)}>
                             Hapus
                           </Button>
                         </div>
@@ -139,19 +128,29 @@ export default function AdminCategoriesPage({
         </div>
 
         <aside className="panel-column">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="section-title">{form.id ? `Edit Kategori #${form.id}` : 'Form Kategori'}</h2>
-            <Badge>POST / PATCH</Badge>
-          </div>
+          <h2 className="section-title">{form.id ? `Edit Kategori #${form.id}` : 'Form Kategori'}</h2>
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="field">
-              <label>name * (2–255 karakter)</label>
-              <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <label>Nama kategori *</label>
+              <input
+                className="input"
+                placeholder="Linear"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
               {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
             </div>
             <div className="field">
-              <label>description (≤ 1000 karakter)</label>
-              <textarea rows={3} className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <label>Deskripsi</label>
+              <textarea
+                rows={3}
+                className="textarea"
+                placeholder="Switch mulus tanpa bump taktil maupun bunyi klik."
+                maxLength={1000}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
               {fieldErrors.description && <span className="field-error">{fieldErrors.description}</span>}
             </div>
             <Button type="submit" variant="primary" fullWidth>

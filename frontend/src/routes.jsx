@@ -1,7 +1,6 @@
 import LandingPage from './components/pages/LandingPage';
 import CatalogPage from './components/pages/CatalogPage';
 import PrototypePage from './components/pages/PrototypePage';
-import CartPage from './components/pages/CartPage';
 import LoginPage from './components/pages/LoginPage';
 import RegisterPage from './components/pages/RegisterPage';
 import UserPage from './components/pages/UserPage';
@@ -29,8 +28,6 @@ export function renderRouteComponent(route, props) {
       return <CatalogPage {...props} />;
     case '/lab':
       return <PrototypePage {...props} />;
-    case '/cart':
-      return <CartPage {...props} />;
     case '/login':
       return <LoginPage {...props} />;
     case '/register':

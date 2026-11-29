@@ -2,7 +2,7 @@ import Badge from '../atoms/Badge';
 import Button from '../atoms/Button';
 import { formatRp } from '../../data/switches';
 
-export default function SwitchTypeCard({ product, onAddToCart, onInspect3D }) {
+export default function SwitchTypeCard({ product, onInspect3D, onOrder }) {
   const imgSrc = product.image_url || '/images/switch_linear_teal.svg';
   return (
     <article className="switch-type-card">
@@ -43,11 +43,18 @@ export default function SwitchTypeCard({ product, onAddToCart, onInspect3D }) {
             {formatRp(product.price)}
           </strong>
           <div style={{ display: 'flex', gap: 6 }}>
+            {onOrder && (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={Number(product.stock) === 0}
+                onClick={() => onOrder(product)}
+              >
+                Pesan
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => onInspect3D && onInspect3D(product)}>
               3D Lab
-            </Button>
-            <Button variant="primary" size="sm" onClick={() => onAddToCart && onAddToCart(product)}>
-              + Keranjang
             </Button>
           </div>
         </div>

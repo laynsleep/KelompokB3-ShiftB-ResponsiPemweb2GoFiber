@@ -1,35 +1,45 @@
 import { useEffect, useState } from 'react';
 import AppTemplate from '../templates/AppTemplate';
-import Badge from '../atoms/Badge';
 import Button from '../atoms/Button';
-import { api } from '../../lib/api';
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, formatRp } from '../../data/switches';
+import { api, friendlyFieldErrors, generalErrorMessage } from '../../lib/api';
+import { formatRp } from '../../data/switches';
 
 const EMPTY_FORM = {
   id: null,
   name: '',
   code: '',
-  type: 'Linear',
-  category_id: 1,
-  force: 45,
-  actuation: 2.0,
-  travel: 4.0,
+  category_id: '',
+  force: '',
+  actuation: '',
+  travel: '',
   sound: '',
-  price: 85000,
-  stock: 10,
+  price: '',
+  stock: '',
   image_url: '',
   description: '',
+};
+
+const PRODUCT_FIELD_LABELS = {
+  code: 'Kode produk',
+  name: 'Nama produk',
+  category_id: 'Profil switch',
+  force: 'Daya tekan',
+  actuation: 'Aktuasi',
+  travel: 'Jarak tempuh',
+  sound: 'Karakter suara',
+  price: 'Harga',
+  stock: 'Stok',
+  description: 'Deskripsi',
 };
 
 export default function AdminProductsPage({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
 }) {
-  const [products, setProducts] = useState(FALLBACK_PRODUCTS);
-  const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -48,7 +58,7 @@ export default function AdminProductsPage({
       if (Array.isArray(pRes?.data)) setProducts(pRes.data);
       if (Array.isArray(cRes?.data)) setCategories(cRes.data);
     } catch {
-      setError('Backend tidak terhubung — menampilkan data produk demo.');
+      setError('Gagal memuat data produk.');
     } finally {
       setLoading(false);
     }
@@ -66,7 +76,6 @@ export default function AdminProductsPage({
     const payload = {
       name: form.name,
       code: form.code,
-      type: form.type,
       category_id: Number(form.category_id),
       force: Number(form.force),
       actuation: Number(form.actuation),
@@ -86,14 +95,16 @@ export default function AdminProductsPage({
       setForm(EMPTY_FORM);
       await loadData();
     } catch (err) {
-      setError(err.message || 'Gagal menyimpan produk');
-      setFieldErrors(err.fieldErrors || {});
+      setFieldErrors(friendlyFieldErrors(err, PRODUCT_FIELD_LABELS));
+      setError(generalErrorMessage(err, PRODUCT_FIELD_LABELS, 'Gagal menyimpan produk'));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id, name) => {
+    if (!window.confirm(`Hapus produk "${name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
+    setError('');
     try {
       await api.products.remove(id);
       await loadData();
@@ -107,20 +118,9 @@ export default function AdminProductsPage({
       currentRoute={currentRoute}
       onNavigate={onNavigate}
       user={user}
-      cartCount={cartCount}
       onLogout={onLogout}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <span className="font-mono" style={{ fontSize: 12, color: 'var(--color-primary)' }}>
-            GET / POST / PATCH / DELETE · /api/products
-          </span>
-          <h1 className="section-title" style={{ fontSize: 32, marginTop: 4 }}>Manajemen Produk Switch</h1>
-        </div>
-        <Button variant="primary" onClick={() => { setForm(EMPTY_FORM); setFieldErrors({}); }}>
-          + Tambah Produk
-        </Button>
-      </div>
+      <h1 className="section-title" style={{ fontSize: 32 }}>Manajemen Produk Switch</h1>
 
       {error && <div className="alert alert--error">{error}</div>}
 
@@ -178,7 +178,7 @@ export default function AdminProductsPage({
                           >
                             Edit
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => handleDelete(p.id)}>
+                          <Button variant="outline" size="sm" onClick={() => handleDelete(p.id, p.name)}>
                             Hapus
                           </Button>
                         </div>
@@ -192,80 +192,147 @@ export default function AdminProductsPage({
         </div>
 
         <aside className="panel-column">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="section-title">{form.id ? `Edit #${form.id}` : 'Form Produk'}</h2>
-            <Badge>snake_case</Badge>
-          </div>
+          <h2 className="section-title">{form.id ? `Edit #${form.id}` : 'Form Produk'}</h2>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div className="field">
-                <label>code *</label>
-                <input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} required />
+                <label>Kode produk *</label>
+                <input
+                  className="input"
+                  placeholder="Kode unik produk"
+                  value={form.code}
+                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  required
+                />
                 {fieldErrors.code && <span className="field-error">{fieldErrors.code}</span>}
               </div>
               <div className="field">
-                <label>type *</label>
-                <select className="select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-                  <option value="Linear">Linear</option>
-                  <option value="Tactile">Tactile</option>
-                  <option value="Clicky">Clicky</option>
-                </select>
-                {fieldErrors.type && <span className="field-error">{fieldErrors.type}</span>}
+                <label>Nama produk *</label>
+                <input
+                  className="input"
+                  placeholder="Crimson Linear"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+                {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
               </div>
             </div>
 
             <div className="field">
-              <label>name *</label>
-              <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-              {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
-            </div>
-
-            <div className="field">
-              <label>category_id *</label>
-              <select className="select" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}>
+              <label>Profil switch *</label>
+              <select
+                className="select"
+                value={form.category_id}
+                onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : '' })}
+                required
+              >
+                <option value="" disabled>Pilih profil switch</option>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.id} — {c.name}</option>
+                  <option key={c.id} value={c.id}>
+                    {c.name}{c.description ? ` — ${c.description}` : ''}
+                  </option>
                 ))}
               </select>
+              {categories.length === 0 && (
+                <span style={{ fontSize: 11, color: 'var(--color-outline)' }}>
+                  Belum ada kategori. Tambahkan dulu di tab Kategori.
+                </span>
+              )}
               {fieldErrors.category_id && <span className="field-error">{fieldErrors.category_id}</span>}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               <div className="field">
-                <label>force (gf)</label>
-                <input type="number" className="input" value={form.force} onChange={(e) => setForm({ ...form, force: e.target.value })} required />
+                <label>Daya tekan (gf)</label>
+                <input
+                  type="number"
+                  className="input"
+                  placeholder="45"
+                  value={form.force}
+                  onChange={(e) => setForm({ ...form, force: e.target.value })}
+                  required
+                />
+                {fieldErrors.force && <span className="field-error">{fieldErrors.force}</span>}
               </div>
               <div className="field">
-                <label>actuation</label>
-                <input type="number" step="0.1" className="input" value={form.actuation} onChange={(e) => setForm({ ...form, actuation: e.target.value })} required />
+                <label>Aktuasi (mm)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  className="input"
+                  placeholder="2.0"
+                  value={form.actuation}
+                  onChange={(e) => setForm({ ...form, actuation: e.target.value })}
+                  required
+                />
+                {fieldErrors.actuation && <span className="field-error">{fieldErrors.actuation}</span>}
               </div>
               <div className="field">
-                <label>travel</label>
-                <input type="number" step="0.1" className="input" value={form.travel} onChange={(e) => setForm({ ...form, travel: e.target.value })} required />
+                <label>Jarak tempuh (mm)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  className="input"
+                  placeholder="4.0"
+                  value={form.travel}
+                  onChange={(e) => setForm({ ...form, travel: e.target.value })}
+                  required
+                />
+                {fieldErrors.travel && <span className="field-error">{fieldErrors.travel}</span>}
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div className="field">
-                <label>price (Rp) *</label>
-                <input type="number" className="input" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
+                <label>Harga (Rp) *</label>
+                <input
+                  type="number"
+                  className="input"
+                  placeholder="85000"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  required
+                />
                 {fieldErrors.price && <span className="field-error">{fieldErrors.price}</span>}
               </div>
               <div className="field">
-                <label>stock *</label>
-                <input type="number" className="input" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required />
+                <label>Stok *</label>
+                <input
+                  type="number"
+                  className="input"
+                  placeholder="12"
+                  value={form.stock}
+                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                  required
+                />
+                {fieldErrors.stock && <span className="field-error">{fieldErrors.stock}</span>}
               </div>
             </div>
 
             <div className="field">
-              <label>sound</label>
-              <input className="input" value={form.sound} onChange={(e) => setForm({ ...form, sound: e.target.value })} />
+              <label>Karakter suara</label>
+              <input
+                className="input"
+                placeholder="Sunyi, Thocky, Crisp Click"
+                maxLength={100}
+                value={form.sound}
+                onChange={(e) => setForm({ ...form, sound: e.target.value })}
+              />
+              {fieldErrors.sound && <span className="field-error">{fieldErrors.sound}</span>}
             </div>
 
             <div className="field">
-              <label>description</label>
-              <textarea rows={2} className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <label>Deskripsi</label>
+              <textarea
+                rows={2}
+                className="textarea"
+                placeholder="Switch linear halus untuk mengetik cepat."
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+              {fieldErrors.description && <span className="field-error">{fieldErrors.description}</span>}
             </div>
 
             <Button type="submit" variant="primary" fullWidth disabled={saving}>

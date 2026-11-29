@@ -44,63 +44,6 @@ export const LUBE_OPTIONS = [
   { id: 'krytox', name: 'Krytox 205g0 Hand', price: 1200, meta: 'Manual · +Rp 1.200' },
 ];
 
-export const FALLBACK_CATEGORIES = [
-  { id: 1, name: 'Linear', description: 'Switch mulus tanpa bump taktil maupun bunyi klik.' },
-  { id: 2, name: 'Tactile', description: 'Switch dengan umpan balik bump taktil di titik aktuasi.' },
-  { id: 3, name: 'Clicky', description: 'Switch dengan bunyi klik mekanis tegas.' },
-];
-
-export const FALLBACK_PRODUCTS = [
-  {
-    id: 1,
-    name: 'Crimson Linear',
-    code: 'SW-L45',
-    type: 'Linear',
-    force: 45,
-    actuation: 2.0,
-    travel: 4.0,
-    sound: 'Sunyi',
-    price: 85000,
-    stock: 12,
-    description: 'Switch linear halus dengan toleransi stem presisi untuk mengetik cepat.',
-    image_url: '/images/switch_linear_teal.svg',
-    category_id: 1,
-    category: { id: 1, name: 'Linear' },
-  },
-  {
-    id: 2,
-    name: 'Senja Amber Tactile',
-    code: 'SW-T67',
-    type: 'Tactile',
-    force: 67,
-    actuation: 1.8,
-    travel: 3.8,
-    sound: 'Thocky',
-    price: 72000,
-    stock: 45,
-    description: 'Bump taktil bulat dan responsif dengan karakter suara dalam.',
-    image_url: '/images/switch_tactile_amber.svg',
-    category_id: 2,
-    category: { id: 2, name: 'Tactile' },
-  },
-  {
-    id: 3,
-    name: 'Slate Clickbar V2',
-    code: 'SW-C58',
-    type: 'Clicky',
-    force: 58,
-    actuation: 1.7,
-    travel: 3.6,
-    sound: 'Crisp Click',
-    price: 68000,
-    stock: 8,
-    description: 'Mekanisme clickbar ganda untuk klik tajam saat tekan dan lepas.',
-    image_url: '/images/switch_clicky_slate.svg',
-    category_id: 3,
-    category: { id: 3, name: 'Clicky' },
-  },
-];
-
 export function formatRp(value) {
   const num = Number(value) || 0;
   return 'Rp ' + num.toLocaleString('id-ID');

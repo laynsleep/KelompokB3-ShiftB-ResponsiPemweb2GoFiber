@@ -38,6 +38,24 @@ export function mapFieldErrors(errors = []) {
   return mapped;
 }
 
+// Ganti nama field Go (mis. "Force wajib diisi") dengan label form (mis. "Daya tekan wajib diisi").
+export function friendlyFieldErrors(err, labels = {}) {
+  const errors = err?.fieldErrors || {};
+  return Object.fromEntries(
+    Object.entries(errors).map(([key, message]) => [
+      key,
+      labels[key] ? String(message).replace(/^\w+/, labels[key]) : message,
+    ]),
+  );
+}
+
+// Alert umum hanya muncul kalau error tidak melekat pada field yang ditampilkan form.
+export function generalErrorMessage(err, labels = {}, fallback = '') {
+  const keys = Object.keys(err?.fieldErrors || {});
+  const hasHiddenField = keys.some((key) => !Object.prototype.hasOwnProperty.call(labels, key));
+  return hasHiddenField || keys.length === 0 ? err?.message || fallback : '';
+}
+
 // ── Helper kontrak modul order (satu tempat bersama api.orders) ───────────
 
 export const ORDER_STATUS_OPTIONS = [
@@ -125,7 +143,6 @@ export const api = {
     list: (params = {}) => {
       const qs = new URLSearchParams();
       if (params.category) qs.set('category', params.category);
-      if (params.type) qs.set('type', params.type);
       if (params.search) qs.set('search', params.search);
       const query = qs.toString();
       return request(`/api/products${query ? `?${query}` : ''}`);

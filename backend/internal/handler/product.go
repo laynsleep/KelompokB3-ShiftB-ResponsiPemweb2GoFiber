@@ -30,7 +30,6 @@ func NewProductHandler(db *gorm.DB) *ProductHandler {
 type ProductInput struct {
 	Name        string  `json:"name" validate:"required,min=2,max=255"`
 	Code        string  `json:"code" validate:"required,max=50"`
-	Type        string  `json:"type" validate:"required,oneof=Linear Tactile Clicky"`
 	Force       int     `json:"force" validate:"required,gt=0"`
 	Actuation   float64 `json:"actuation" validate:"required,gt=0"`
 	Travel      float64 `json:"travel" validate:"required,gt=0"`
@@ -44,10 +43,14 @@ type ProductInput struct {
 
 // ---------- helpers ----------
 
-func (h *ProductHandler) categoryExists(id uint) bool {
-	var count int64
-	h.DB.Model(&model.Category{}).Where("id = ?", id).Count(&count)
-	return count > 0
+// categoryType mengambil nama kategori yang dipakai sebagai nilai type produk.
+// Sekaligus memastikan kategori ada: false berarti kategori tidak ditemukan.
+func (h *ProductHandler) categoryType(id uint) (string, bool) {
+	var category model.Category
+	if err := h.DB.First(&category, id).Error; err != nil {
+		return "", false
+	}
+	return category.Name, true
 }
 
 // codeTaken mengecek duplikasi kode produk; excludeID dipakai saat update.
@@ -65,15 +68,12 @@ func (h *ProductHandler) codeTaken(code string, excludeID uint) bool {
 // ---------- handlers ----------
 
 // GetAll — GET /api/products
-// Filter opsional: ?category=<id>&type=<Linear|Tactile|Clicky>&search=<nama/kode>
+// Filter opsional: ?category=<id>&search=<nama/kode>
 func (h *ProductHandler) GetAll(c fiber.Ctx) error {
 	query := h.DB.Model(&model.Product{})
 
 	if v := strings.TrimSpace(c.Query("category")); v != "" {
 		query = query.Where("category_id = ?", v)
-	}
-	if v := strings.TrimSpace(c.Query("type")); v != "" {
-		query = query.Where("type = ?", v)
 	}
 	if v := strings.TrimSpace(c.Query("search")); v != "" {
 		like := "%" + v + "%"
@@ -102,7 +102,7 @@ func (h *ProductHandler) GetByID(c fiber.Ctx) error {
 	return success(c, fiber.StatusOK, "Detail produk", product)
 }
 
-// Create — POST /api/products (admin only)
+// Create — POST /api/products (user login)
 func (h *ProductHandler) Create(c fiber.Ctx) error {
 	var input ProductInput
 	if err := c.Bind().Body(&input); err != nil {
@@ -112,7 +112,8 @@ func (h *ProductHandler) Create(c fiber.Ctx) error {
 		return formatValidationErrors(c, err)
 	}
 
-	if !h.categoryExists(input.CategoryID) {
+	categoryType, ok := h.categoryType(input.CategoryID)
+	if !ok {
 		return fail(c, fiber.StatusBadRequest, "Kategori tidak ditemukan")
 	}
 	if h.codeTaken(input.Code, 0) {
@@ -122,7 +123,7 @@ func (h *ProductHandler) Create(c fiber.Ctx) error {
 	product := model.Product{
 		Name:        input.Name,
 		Code:        input.Code,
-		Type:        input.Type,
+		Type:        categoryType,
 		Force:       input.Force,
 		Actuation:   input.Actuation,
 		Travel:      input.Travel,
@@ -161,7 +162,8 @@ func (h *ProductHandler) Update(c fiber.Ctx) error {
 		return formatValidationErrors(c, err)
 	}
 
-	if !h.categoryExists(input.CategoryID) {
+	categoryType, ok := h.categoryType(input.CategoryID)
+	if !ok {
 		return fail(c, fiber.StatusBadRequest, "Kategori tidak ditemukan")
 	}
 	if h.codeTaken(input.Code, product.ID) {
@@ -170,7 +172,7 @@ func (h *ProductHandler) Update(c fiber.Ctx) error {
 
 	product.Name = input.Name
 	product.Code = input.Code
-	product.Type = input.Type
+	product.Type = categoryType
 	product.Force = input.Force
 	product.Actuation = input.Actuation
 	product.Travel = input.Travel

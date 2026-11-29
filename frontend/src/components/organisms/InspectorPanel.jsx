@@ -10,7 +10,9 @@ export default function InspectorPanel({
   unitPrice,
   quantity,
   onChangeQuantity,
-  onAddCustomToCart,
+  onCreateOrder,
+  saving = false,
+  error = '',
 }) {
   const specs = [
     { label: 'Tipe Switch', value: stemType.name },
@@ -93,8 +95,10 @@ export default function InspectorPanel({
           </strong>
         </div>
 
-        <Button variant="primary" fullWidth onClick={onAddCustomToCart}>
-          Tambah Konfigurasi ke Keranjang
+        {error && <div className="alert alert--error">{error}</div>}
+
+        <Button variant="primary" fullWidth onClick={onCreateOrder} disabled={saving}>
+          {saving ? 'Membuat pesanan...' : 'Buat Pesanan dari Konfigurasi Ini'}
         </Button>
       </div>
     </aside>

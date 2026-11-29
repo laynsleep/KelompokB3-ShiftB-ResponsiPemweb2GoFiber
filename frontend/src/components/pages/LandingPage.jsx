@@ -1,23 +1,49 @@
+import { useEffect, useState } from 'react';
 import AppTemplate from '../templates/AppTemplate';
 import Badge from '../atoms/Badge';
 import Button from '../atoms/Button';
 import SwitchTypeCard from '../molecules/SwitchTypeCard';
-import { FALLBACK_PRODUCTS } from '../../data/switches';
+import ProductOrderPanel from '../molecules/ProductOrderPanel';
+import { api } from '../../lib/api';
+import { useProductOrder } from '../../hooks/useProductOrder';
+
+const FEATURED_PRODUCT_LIMIT = 3;
 
 export default function LandingPage({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
-  onAddToCart,
 }) {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { orderProduct, openOrder, closeOrder } = useProductOrder(user, onNavigate);
+
+  useEffect(() => {
+    let active = true;
+    api.products
+      .list()
+      .then((res) => {
+        if (active) {
+          setProducts(Array.isArray(res?.data) ? res.data.slice(0, FEATURED_PRODUCT_LIMIT) : []);
+        }
+      })
+      .catch(() => {
+        if (active) setProducts([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <AppTemplate
       currentRoute={currentRoute}
       onNavigate={onNavigate}
       user={user}
-      cartCount={cartCount}
       onLogout={onLogout}
     >
       <section className="hero-banner">
@@ -41,27 +67,44 @@ export default function LandingPage({
         </div>
       </section>
 
+      {orderProduct && (
+        <ProductOrderPanel
+          product={orderProduct}
+          user={user}
+          onNavigate={onNavigate}
+          onClose={closeOrder}
+        />
+      )}
+
       <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div>
             <h2 className="section-title">Switch Siap Pakai Pilihan</h2>
-            <p className="section-subtitle">Batch terkurasi dengan kontrol kualitas pegas dan stem presisi.</p>
+            <p className="section-subtitle">
+              Batch terkurasi dengan kontrol kualitas pegas dan stem presisi. Menampilkan {FEATURED_PRODUCT_LIMIT} produk pilihan.
+            </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => onNavigate('/catalog')}>
             Semua Katalog
           </Button>
         </div>
 
-        <div className="catalog-grid">
-          {FALLBACK_PRODUCTS.map((prod) => (
-            <SwitchTypeCard
-              key={prod.id}
-              product={prod}
-              onInspect3D={() => onNavigate('/lab')}
-              onAddToCart={(p) => onAddToCart({ ...p, quantity: 70 })}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <div className="card-box card-box-pad">Memuat produk...</div>
+        ) : products.length === 0 ? (
+          <div className="card-box card-box-pad">Belum ada produk tersedia.</div>
+        ) : (
+          <div className="catalog-grid">
+            {products.map((prod) => (
+              <SwitchTypeCard
+                key={prod.id}
+                product={prod}
+                onInspect3D={() => onNavigate('/lab')}
+                onOrder={openOrder}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </AppTemplate>
   );

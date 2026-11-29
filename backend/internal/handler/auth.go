@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"strings"
 	"time"
 
 	"responsi2/internal/config"
@@ -190,7 +191,7 @@ func validationMessage(fe validator.FieldError) string {
 	case "max":
 		return fe.Field() + " maksimal " + fe.Param() + " karakter"
 	case "oneof":
-		return fe.Field() + " tidak termasuk pilihan yang diizinkan"
+		return fe.Field() + " harus salah satu dari: " + strings.Join(strings.Fields(fe.Param()), ", ")
 	case "gt":
 		return fe.Field() + " harus lebih besar dari " + fe.Param()
 	case "gte":

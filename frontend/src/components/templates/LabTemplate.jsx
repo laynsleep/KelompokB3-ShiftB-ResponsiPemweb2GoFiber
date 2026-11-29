@@ -4,7 +4,6 @@ export default function LabTemplate({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
   leftPanel,
   stage,
@@ -16,7 +15,6 @@ export default function LabTemplate({
         currentRoute={currentRoute}
         onNavigate={onNavigate}
         user={user}
-        cartCount={cartCount}
         onLogout={onLogout}
       />
 

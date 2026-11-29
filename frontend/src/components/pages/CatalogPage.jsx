@@ -5,22 +5,22 @@ import Button from '../atoms/Button';
 import Toggle from '../atoms/Toggle';
 import SwitchTypeCard from '../molecules/SwitchTypeCard';
 import { api } from '../../lib/api';
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS } from '../../data/switches';
+import ProductOrderPanel from '../molecules/ProductOrderPanel';
+import { useProductOrder } from '../../hooks/useProductOrder';
 
 export default function CatalogPage({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
-  onAddToCart,
 }) {
-  const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
-  const [products, setProducts] = useState(FALLBACK_PRODUCTS);
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { orderProduct, openOrder, closeOrder } = useProductOrder(user, onNavigate);
 
   useEffect(() => {
     let active = true;
@@ -40,15 +40,9 @@ export default function CatalogPage({
         if (Array.isArray(prodRes?.data)) setProducts(prodRes.data);
       } catch {
         if (!active) return;
-        // Fallback to local sample data when BE is offline
-        const filtered = FALLBACK_PRODUCTS.filter((p) => {
-          const matchCat = selectedCategory === 'all' || String(p.category_id) === String(selectedCategory);
-          const q = search.trim().toLowerCase();
-          const matchSearch = !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q);
-          return matchCat && matchSearch;
-        });
-        setProducts(filtered);
-        setError('Backend tidak terhubung — menampilkan data katalog demo.');
+        setCategories([]);
+        setProducts([]);
+        setError('Gagal memuat katalog.');
       } finally {
         if (active) setLoading(false);
       }
@@ -64,7 +58,6 @@ export default function CatalogPage({
       currentRoute={currentRoute}
       onNavigate={onNavigate}
       user={user}
-      cartCount={cartCount}
       onLogout={onLogout}
     >
       {/* Top Banner: Custom Switch Offer -> 3D Configurator */}
@@ -121,12 +114,21 @@ export default function CatalogPage({
         />
       </section>
 
-      {error && <div className="alert">{error}</div>}
+      {orderProduct && (
+        <ProductOrderPanel
+          product={orderProduct}
+          user={user}
+          onNavigate={onNavigate}
+          onClose={closeOrder}
+        />
+      )}
+
+      {error && <div className="alert alert--error">{error}</div>}
 
       {loading ? (
         <div className="card-box card-box-pad">Memuat katalog switch...</div>
       ) : products.length === 0 ? (
-        <div className="card-box card-box-pad">Tidak ada switch yang cocok dengan filter saat ini.</div>
+        <div className="card-box card-box-pad">Belum ada produk tersedia.</div>
       ) : (
         <div className="catalog-grid">
           {products.map((prod) => (
@@ -134,7 +136,7 @@ export default function CatalogPage({
               key={prod.id}
               product={prod}
               onInspect3D={() => onNavigate('/lab')}
-              onAddToCart={(p) => onAddToCart({ ...p, quantity: 70 })}
+              onOrder={openOrder}
             />
           ))}
         </div>

@@ -5,7 +5,6 @@ export default function SiteHeader({
   currentRoute,
   onNavigate,
   user,
-  cartCount = 0,
   onLogout,
 }) {
   const isAdmin = user?.role === 'admin';
@@ -15,8 +14,9 @@ export default function SiteHeader({
     ? [
         { path: '/admin/products', label: 'Produk Switch' },
         { path: '/admin/categories', label: 'Kategori' },
-        { path: '/admin/orders', label: 'Pesanan (Order)' },
+        { path: '/admin/orders', label: 'Pesanan' },
         { path: '/lab', label: '3D Lab' },
+        { path: '/account', label: 'Akun Saya' },
       ]
     : [
         { path: '/', label: 'Beranda' },
@@ -58,11 +58,6 @@ export default function SiteHeader({
         </nav>
 
         <div className="header-actions">
-          {!isAdmin && (
-            <Button variant="outline" size="sm" onClick={() => onNavigate('/cart')}>
-              Keranjang <Badge variant="crimson">{cartCount}</Badge>
-            </Button>
-          )}
           {user ? (
             <>
               <Badge variant={isAdmin ? 'black' : 'crimson'}>

@@ -4,23 +4,26 @@ import Badge from '../atoms/Badge';
 import Button from '../atoms/Button';
 import {
   api,
+  friendlyFieldErrors,
+  generalErrorMessage,
   ORDER_STATUS_OPTIONS,
   formatOrderDate,
   getOrderItemLabel,
   getOrderTotal,
 } from '../../lib/api';
-import { FALLBACK_PRODUCTS, formatRp } from '../../data/switches';
+import { formatRp } from '../../data/switches';
+
+const FIELD_LABELS = { product_id: 'Produk', buyer_name: 'Nama pembeli', quantity: 'Jumlah' };
 
 export default function AdminOrdersPage({
   currentRoute,
   onNavigate,
   user,
-  cartCount,
   onLogout,
 }) {
   const [orders, setOrders] = useState([]);
-  const [products, setProducts] = useState(FALLBACK_PRODUCTS);
-  const [productId, setProductId] = useState(FALLBACK_PRODUCTS[0].id);
+  const [products, setProducts] = useState([]);
+  const [productId, setProductId] = useState('');
   const [buyerName, setBuyerName] = useState(user?.name || 'Administrator');
   const [quantity, setQuantity] = useState(2);
   const [loading, setLoading] = useState(true);
@@ -46,12 +49,13 @@ export default function AdminOrdersPage({
     async function init() {
       try {
         const res = await api.products.list();
-        if (active && Array.isArray(res?.data) && res.data.length > 0) {
-          setProducts(res.data);
-          setProductId(res.data[0].id);
+        if (active) {
+          const list = Array.isArray(res?.data) ? res.data : [];
+          setProducts(list);
+          setProductId(list[0]?.id ?? '');
         }
       } catch {
-        // Fallback katalog lokal tetap dipakai saat backend offline.
+        if (active) setError('Gagal memuat daftar produk.');
       }
       if (active) await loadOrders();
     }
@@ -61,11 +65,14 @@ export default function AdminOrdersPage({
     };
   }, []);
 
-  const selectedProduct =
-    products.find((p) => Number(p.id) === Number(productId)) || products[0];
+  const selectedProduct = products.find((p) => Number(p.id) === Number(productId));
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (!selectedProduct) {
+      setError('Pilih produk terlebih dahulu.');
+      return;
+    }
     setSaving(true);
     setError('');
     setMessage('');
@@ -79,8 +86,8 @@ export default function AdminOrdersPage({
       setMessage('Order berhasil dibuat. Stok produk telah dikurangi.');
       await loadOrders();
     } catch (err) {
-      setError(err.message || 'Gagal membuat order');
-      setFieldErrors(err.fieldErrors || {});
+      setFieldErrors(friendlyFieldErrors(err, FIELD_LABELS));
+      setError(generalErrorMessage(err, FIELD_LABELS, 'Gagal membuat order'));
     } finally {
       setSaving(false);
     }
@@ -116,22 +123,18 @@ export default function AdminOrdersPage({
       currentRoute={currentRoute}
       onNavigate={onNavigate}
       user={user}
-      cartCount={cartCount}
       onLogout={onLogout}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <span className="font-mono" style={{ fontSize: 12, color: 'var(--color-primary)' }}>
-            GET / POST / PATCH / DELETE · /api/orders
-          </span>
-          <h1 className="section-title" style={{ fontSize: 32, marginTop: 4 }}>
-            Manajemen Pesanan (Order)
+          <h1 className="section-title" style={{ fontSize: 32 }}>
+            Manajemen Pesanan
           </h1>
           <p className="section-subtitle">
-            Pantau semua pesanan, ubah status pembayaran, dan buat order uji dari produk yang tersedia.
+            Pantau semua pesanan, ubah status pembayaran, dan buat pesanan baru dari produk yang tersedia.
           </p>
         </div>
-        <Badge variant="crimson">ADMIN · JWT</Badge>
+        <Badge variant="crimson">ADMIN</Badge>
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
@@ -148,7 +151,7 @@ export default function AdminOrdersPage({
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Order</th>
+                    <th>No.</th>
                     <th>Pembeli</th>
                     <th>Produk</th>
                     <th>Jumlah</th>
@@ -169,7 +172,7 @@ export default function AdminOrdersPage({
                           {ord.buyer_name || ord.user?.name || '-'}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--color-outline)' }}>
-                          user_id: {ord.user_id}
+                          Akun #{ord.user_id}
                         </div>
                       </td>
                       <td>
@@ -210,25 +213,29 @@ export default function AdminOrdersPage({
         </div>
 
         <aside className="panel-column">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="section-title">Buat Order</h2>
-            <Badge variant="crimson">POST /api/orders</Badge>
-          </div>
+          <h2 className="section-title">Buat Order</h2>
           <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="field">
-              <label htmlFor="admin-order-product">Pilih Produk (GET /api/products)</label>
+              <label htmlFor="admin-order-product">Pilih Produk</label>
               <select
                 id="admin-order-product"
                 className="select"
                 value={productId}
-                onChange={(e) => setProductId(Number(e.target.value))}
+                onChange={(e) => setProductId(e.target.value ? Number(e.target.value) : '')}
+                required
               >
+                <option value="" disabled>Pilih produk</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.code} — {p.name} ({formatRp(p.price)} · stok {p.stock ?? 0})
                   </option>
                 ))}
               </select>
+              {products.length === 0 && (
+                <span style={{ fontSize: 11, color: 'var(--color-outline)' }}>
+                  Belum ada produk. Tambahkan produk di tab Produk Switch terlebih dahulu.
+                </span>
+              )}
               {fieldErrors.product_id && (
                 <span className="field-error">{fieldErrors.product_id}</span>
               )}
@@ -238,6 +245,7 @@ export default function AdminOrdersPage({
               <input
                 id="admin-order-buyer"
                 className="input"
+                placeholder="Nama pembeli"
                 value={buyerName}
                 onChange={(e) => setBuyerName(e.target.value)}
                 minLength={2}
@@ -248,10 +256,11 @@ export default function AdminOrdersPage({
               )}
             </div>
             <div className="field">
-              <label htmlFor="admin-order-qty">Quantity</label>
+              <label htmlFor="admin-order-qty">Jumlah</label>
               <input
                 id="admin-order-qty"
                 type="number"
+                placeholder="1"
                 min={1}
                 max={selectedProduct?.stock || undefined}
                 className="input"
@@ -269,8 +278,8 @@ export default function AdminOrdersPage({
               </strong>
             </div>
             <p className="section-subtitle" style={{ margin: 0 }}>
-              Total final dihitung backend dari harga produk. Stok berkurang saat order dibuat dan
-              kembali saat order dihapus.
+              Total dihitung otomatis dari harga produk. Stok berkurang saat pesanan dibuat dan
+              kembali saat pesanan dihapus.
             </p>
             <Button type="submit" variant="primary" fullWidth disabled={saving}>
               {saving ? 'Menyimpan...' : 'Buat Order'}

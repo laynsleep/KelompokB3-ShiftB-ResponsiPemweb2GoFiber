@@ -25,7 +25,7 @@ func NewCategoryHandler(db *gorm.DB) *CategoryHandler {
 // ---------- input struct ----------
 
 type CategoryInput struct {
-	Name        string `json:"name" validate:"required,min=2,max=255"`
+	Name        string `json:"name" validate:"required,oneof=Linear Tactile Clicky"`
 	Description string `json:"description" validate:"max=1000"`
 }
 

@@ -52,8 +52,8 @@ func Setup(app *fiber.App, db *gorm.DB, cfg *config.Config) {
 	// Read — publik
 	products.Get("/", productHandler.GetAll)
 	products.Get("/:id", productHandler.GetByID)
-	// Write — hanya admin (Auth lalu HanyaPeran SEBELUM handler)
-	products.Post("/", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Create)
+	// Create — user login; ubah/hapus — admin (Auth lalu HanyaPeran SEBELUM handler)
+	products.Post("/", middleware.Auth(cfg), productHandler.Create)
 	products.Patch("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Update)
 	products.Delete("/:id", middleware.Auth(cfg), middleware.HanyaPeran("admin"), productHandler.Delete)
 

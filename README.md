@@ -1,6 +1,6 @@
-# Website ...
+# Switchlab
 
-> ...
+> Personalize how you type
 
 ---
 
@@ -78,3 +78,46 @@ php artisan migrate --seed
 go run .
 npm run dev
 ```
+
+---
+
+## 🔑 Akun Uji (Dummy)
+
+Akun dummy dibuat otomatis oleh seeder saat backend pertama kali dijalankan (`config.SeedUsers(db)` di `backend/cmd/api/main.go`). Masukkan kredensial di bawah ini manual pada halaman login:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@switchlab.test` | `admin123` |
+| Customer | `customer@switchlab.test` | `customer123` |
+
+Login memanggil `POST /api/auth/login` dan menghasilkan JWT asli dari backend. Tidak ada token statis di frontend.
+
+---
+
+## 📥 Kontrak Input — Modul Switch/Produk
+
+Field yang dikirim frontend ke `POST /api/products` dan `PATCH /api/products/:id`:
+
+| Field | Tipe | Wajib | Aturan backend | Contoh |
+| --- | --- | --- | --- | --- |
+| `name` | string | ✅ | 2–255 karakter | `Crimson Linear` |
+| `code` | string | ✅ | maks. 50 karakter, unik | `SW-L45` |
+| `force` | number | ✅ | > 0, satuan gram-force (gf) | `45` |
+| `actuation` | number | ✅ | > 0, satuan mm | `2.0` |
+| `travel` | number | ✅ | > 0, satuan mm | `4.0` |
+| `sound` | string | ❌ | teks bebas, maks. 100 karakter | `Sunyi` |
+| `price` | number | ✅ | > 0, satuan Rupiah | `85000` |
+| `stock` | number | ✅ | ≥ 0 | `12` |
+| `description` | string | ❌ | maks. 5000 karakter | `Switch linear halus...` |
+| `image_url` | string | ❌ | maks. 500 karakter | `/images/switch_linear_teal.svg` |
+| `category_id` | number | ✅ | ID kategori yang sudah ada (1 Linear, 2 Tactile, 3 Clicky) | `1` |
+
+**Catatan `type`:** field ini **bukan input lagi**. Backend mengisi `products.type` otomatis dari `categories.name` yang dipilih lewat `category_id`, sehingga tidak mungkin terjadi pasangan `type` dengan kategori yang tidak cocok. Kolom `type` tetap disimpan agar filter `?type=Linear` dan logika prototipe 3D tidak berubah. Nama kategori dibatasi backend hanya `Linear`, `Tactile`, atau `Clicky` (`oneof` di `handler/category.go`), jadi kategori bernama lain akan ditolak 422.
+
+**Catatan `sound`:** field ini **bukan enum** dan bukan kode teknis, melainkan deskripsi karakter suara switch. Backend hanya membatasi panjangnya (maks. 100 karakter) dan memperbolehkan kosong. Nilai yang dipakai seeder:
+
+- Linear → `Sunyi`
+- Tactile → `Thocky`
+- Clicky → `Crisp Click`
+
+Di prototipe 3D, profil memakai deskripsi lebih panjang: `Sunyi / Creamy`, `Thocky Bump`, `Crisp Clickbar`. Boleh memakai salah satu gaya tersebut yang penting konsisten. Jika dikosongkan, katalog menampilkan `Standar`.
